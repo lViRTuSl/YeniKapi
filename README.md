@@ -43,8 +43,9 @@ cd windows && pip install -r requirements-build.txt && python -m pytest tests &&
 ```
 
 ## Sürüm yayınlama
-1. `VERSION` ve `CHANGELOG.md` güncellenir.
-2. `git tag vX.Y.Z && git push --tags` → Actions her şeyi derler, test eder ve sürümü yayınlar.
+1. `VERSION` ve `CHANGELOG.md` güncellenip `main`'e gönderilir.
+2. **Actions → Derle ve yayınla → Run workflow → "Sürümü yayınla" işaretli → Run** (ya da `git tag vX.Y.Z && git push --tags`).
+   Actions her şeyi derler, test eder, `vX.Y.Z` etiketini ve sürümü oluşturur; uygulamalar `latest.json` üzerinden güncellenir.
 
 Android imzası için depo ayarlarında (**Settings → Secrets and variables → Actions**) şu secret'lar bulunmalıdır:
 `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
