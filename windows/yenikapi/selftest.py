@@ -62,8 +62,15 @@ def run() -> int:
         try:
             time.sleep(3)
             assert p.poll() is None, "kapandı: " + (p.stdout.read() or b"").decode(errors="replace")[-400:]
-            with urllib.request.urlopen("https://github.com", timeout=10) as r:
-                return f"HTTP {r.status}"
+            last = None
+            for _ in range(3):  # ağdaki tek seferlik TLS hatalarına karşı
+                try:
+                    with urllib.request.urlopen("https://github.com", timeout=10) as r:
+                        return f"HTTP {r.status}"
+                except Exception as e:
+                    last = e
+                    time.sleep(2)
+            raise last
         finally:
             p.kill()
 
