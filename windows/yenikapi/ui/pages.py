@@ -440,6 +440,7 @@ class SettingsPage(QWidget):
         self.scope.addItem("Tüm proxy trafiği", "all")
         self.scope.addItem("Yalnızca listedeki alan adları", "list")
         self.hostmode = ToggleRow("Yalnızca listedeki alan adlarına uygula (blacklist)")
+        self.voice = ToggleRow("Discord sesli kanal desteği (UDP)")
         self.hosts = QPlainTextEdit()
         self.hosts.setFixedHeight(130)
         save_hosts = QPushButton("Listeyi kaydet")
@@ -466,7 +467,7 @@ class SettingsPage(QWidget):
             g.addWidget(lb, i, 0)
             g.addWidget(w, i, 1)
         root.addWidget(label("DPI aşımı", "h2"))
-        root.addWidget(card(g, row, self.hostmode, self.hosts, save_hosts))
+        root.addWidget(card(g, row, self.voice, self.hostmode, self.hosts, save_hosts))
 
         # İstatistik
         self.usage = ToggleRow("Veri sayacı (uygulama başına kullanım)")
@@ -506,6 +507,7 @@ class SettingsPage(QWidget):
         self.custom.editingFinished.connect(lambda: self._set(custom_args=self.custom.text().strip(), use_custom=bool(self.custom.text().strip())))
         self.dns.currentIndexChanged.connect(lambda _: self._set(dns=self.dns.currentData()))
         self.scope.currentIndexChanged.connect(lambda _: self._set(byedpi_scope=self.scope.currentData()))
+        self.voice.toggled.connect(lambda v: self._set(voice_udp=v))
         self.hostmode.toggled.connect(lambda v: self._set(host_mode="list" if v else "all"))
         self.usage.toggled.connect(lambda v: self._set(usage_stats=v))
         self.monitor.toggled.connect(lambda v: self._set(monitor=v))
@@ -544,6 +546,7 @@ class SettingsPage(QWidget):
         self.dns.setCurrentIndex(max(0, self.dns.findData(s.dns)))
         self.scope.setCurrentIndex(max(0, self.scope.findData(s.byedpi_scope)))
         self.scope.setEnabled(s.engine == "byedpi")
+        self.voice.setChecked(s.voice_udp)
         self.hostmode.setChecked(s.host_mode == "list")
         self.hostmode.setVisible(s.engine == "gdpi")
         if self.hosts.toPlainText().strip() != s.hosts.strip():

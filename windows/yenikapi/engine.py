@@ -27,6 +27,8 @@ class Engine:
         self.error = ""
         self.since = 0.0
         self.proc: subprocess.Popen | None = None
+        self.udp_proc: subprocess.Popen | None = None
+        self._udp_out = None
         self.job = JobObject()
         self.pac = sysproxy.PacServer()
         self._lock = threading.RLock()
@@ -79,6 +81,8 @@ class Engine:
                 self._start_gdpi(s)
             else:
                 self._start_byedpi(s)
+            if s.voice_udp:
+                self._start_voice()
             self._set(RUNNING)
         except Exception as e:
             log.exception("start")
@@ -160,6 +164,34 @@ class Engine:
                 self.store.update(dns_backup={"items": sysdns.apply(ip)})
         dnsproxy.flush_system_cache()
 
+    def _start_voice(self):
+        """Discord ses (UDP) eşlik süreci. Başlamazsa ana motor yine çalışır; yalnızca kaydedilir."""
+        exe = bin_dir() / "winws.exe"
+        if not exe.exists():
+            log.warning("winws.exe yok; sesli kanal desteği kapalı")
+            return
+        try:
+            self._udp_out = open(data_dir() / "voice.log", "wb")
+            self.udp_proc = subprocess.Popen([str(exe)] + st.winws_voice_args(str(exe.parent)), cwd=str(exe.parent),
+                                             stdout=self._udp_out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                                             creationflags=CREATE_NO_WINDOW if IS_WIN else 0)
+            self.job.add(self.udp_proc.pid)
+        except OSError:
+            log.exception("winws başlatılamadı")
+            self._stop_voice()
+
+    def _stop_voice(self):
+        p, self.udp_proc = self.udp_proc, None
+        if p and p.poll() is None:
+            p.terminate()
+            try:
+                p.wait(5)
+            except subprocess.TimeoutExpired:
+                p.kill()
+        if self._udp_out:
+            self._udp_out.close()
+            self._udp_out = None
+
     def _check_alive(self):
         if self.proc and self.proc.poll() is not None:
             try:
@@ -171,6 +203,7 @@ class Engine:
             raise RuntimeError(_explain(code, err))
 
     def _stop_locked(self):
+        self._stop_voice()
         p, self.proc = self.proc, None
         if p and p.poll() is None:
             p.terminate()
@@ -195,6 +228,12 @@ class Engine:
             with self._lock:
                 if not self._want:
                     return
+                if (self.state == RUNNING and self.udp_proc and self.udp_proc.poll() is not None
+                        and time.time() - getattr(self, "_udp_restart", 0) > 30):
+                    log.warning("ses eşlik süreci kapandı (kod %s); yeniden başlatılıyor", self.udp_proc.returncode)
+                    self._udp_restart = time.time()
+                    self._stop_voice()
+                    self._start_voice()
                 if self.state == RUNNING and self.proc and self.proc.poll() is not None:
                     now = time.time()
                     self._fails = [t for t in self._fails if now - t < 120] + [now]

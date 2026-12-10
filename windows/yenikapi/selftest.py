@@ -30,7 +30,7 @@ def run() -> int:
             res["checks"][name] = {"ok": False, "error": f"{type(e).__name__}: {e}", "trace": traceback.format_exc()[-800:]}
 
     def files():
-        need = ["ciadpi.exe", "goodbyedpi.exe", "WinDivert.dll", "WinDivert64.sys"]
+        need = ["ciadpi.exe", "goodbyedpi.exe", "WinDivert.dll", "WinDivert64.sys", "winws.exe", "cygwin1.dll", "discord_udp.bin"]
         missing = [f for f in need if not (bin_dir() / f).exists()]
         assert not missing, f"eksik: {missing}"
         return str(bin_dir())
@@ -73,6 +73,29 @@ def run() -> int:
             raise last
         finally:
             p.kill()
+
+    def voice():
+        """winws.exe (ses UDP eşliği) GoodbyeDPI ile aynı anda, ortak WinDivert sürücüsüyle çalışır."""
+        b = bin_dir()
+        g = subprocess.Popen([str(b / "goodbyedpi.exe"), "-5"], cwd=str(b), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                             creationflags=CREATE_NO_WINDOW if IS_WIN else 0)
+        w = subprocess.Popen([str(b / "winws.exe")] + st.winws_voice_args(str(b)), cwd=str(b), stdout=subprocess.PIPE,
+                             stderr=subprocess.STDOUT, creationflags=CREATE_NO_WINDOW if IS_WIN else 0)
+        try:
+            time.sleep(4)
+            assert g.poll() is None, "goodbyedpi kapandı"
+            assert w.poll() is None, "winws kapandı: " + (w.stdout.read() or b"").decode(errors="replace")[-500:]
+            import socket
+            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)   # STUN isteği: winws araya girer, istek yine çıkar
+            s.settimeout(3)
+            s.sendto(bytes.fromhex("000100002112a442") + bytes(12), ("74.125.250.129", 19302))
+            try:
+                return f"STUN yanıtı {len(s.recvfrom(512)[0])} B"
+            except OSError:
+                return "çalışıyor (STUN yanıtı yok)"
+        finally:
+            w.kill()
+            g.kill()
 
     def etw_net():
         """ETW oturumu açılır, bu sürecin HTTPS trafiği doğru PID ve 443 portuyla görülür."""
@@ -186,6 +209,7 @@ def run() -> int:
         check("goodbyedpi", gdpi)
         check("etw_network", etw_net)
         check("gdpi_doh_e2e", gdpi_doh_e2e)
+        check("voice_udp", voice)
         check("firewall", fw)
     else:
         res["checks"]["admin_required"] = {"ok": False, "error": "yönetici değil; GoodbyeDPI ve ETW sınanmadı"}

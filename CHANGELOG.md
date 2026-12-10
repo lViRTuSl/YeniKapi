@@ -1,5 +1,9 @@
 # Değişiklikler
 
+## 0.4.4
+- Windows: Discord sesli kanal desteği. GoodbyeDPI/ByeDPI UDP'ye dokunmadığı için yanında yalnızca Discord/STUN ses paketlerini işleyen bir zapret (winws) eşlik süreci çalışır. Ayarlar > "Discord sesli kanal desteği (UDP)" ile kapatılabilir.
+- CI: Robolectric dosyaları önbellekli ve yeniden denemeli indiriliyor; ağ kaynaklı geçici hatalar yayını durdurmuyor.
+
 ## 0.4.3
 - Windows: 0.4.2'de GoodbyeDPI + Şifreli DNS ile alan adlarının çözülememesi giderildi (WinDivert DNS'i yerel sunucuya yönlendiremiyor). Artık Windows DNS'i doğrudan yerel şifreli DNS sunucusuna ayarlanıyor; olmazsa Yandex 1253'e düşülüyor
 - Strateji taraması GoodbyeDPI-Turkey'nin kanıtlanmış DNS yolunu (Yandex 1253) kullanıyor

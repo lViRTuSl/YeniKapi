@@ -37,6 +37,23 @@ with zipfile.ZipFile(io.BytesIO(data)) as z:
             (bin_dir / base[2]).write_bytes(z.read(n))
         elif len(base) == 3 and base[1] == "licenses" and base[2]:
             (bin_dir / "licenses" / base[2]).write_bytes(z.read(n))
+# Discord ses (UDP) için zapret winws.exe — WinDivert, GoodbyeDPI'ninki paylaşılır (tek sürücü)
+ZAPRET_URL = "https://github.com/Flowseal/zapret-discord-youtube/releases/download/1.10.2/zapret-discord-youtube-1.10.2.zip"
+ZAPRET_SHA = "5eaac9fb2e4b1abd693487452a3ff3f4dfe9578a45f9ddddfa4bc1f5a6bb62d5"
+data = urllib.request.urlopen(ZAPRET_URL, timeout=60).read()
+got = hashlib.sha256(data).hexdigest()
+if got != ZAPRET_SHA:
+    sys.exit(f"zapret arşivi doğrulanamadı: {got}")
+with zipfile.ZipFile(io.BytesIO(data)) as z:
+    pick = {"bin/winws.exe": "winws.exe", "bin/cygwin1.dll": "cygwin1.dll", "bin/ACTIVE_DISCORD_UDP.bin": "discord_udp.bin",
+            "LICENSE.txt": "licenses/LICENSE-zapret.txt", "LICENSE": "licenses/LICENSE-zapret.txt"}
+    for n in z.namelist():
+        rel = n.split("/", 1)[1] if "/" in n else n
+        if rel in pick:
+            (bin_dir / pick[rel]).write_bytes(z.read(n))
+for f in ("winws.exe", "cygwin1.dll", "discord_udp.bin"):
+    if not (bin_dir / f).exists():
+        sys.exit(f"zapret arşivinde {f} yok")
 if len(sys.argv) > 1:
     shutil.copy(sys.argv[1], bin_dir / "ciadpi.exe")
     shutil.copy(ROOT.parent / "android/app/src/main/cpp/byedpi/LICENSE", bin_dir / "licenses" / "LICENSE-byedpi.txt")

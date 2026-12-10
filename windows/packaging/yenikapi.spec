@@ -6,7 +6,7 @@ a = Analysis(
     pathex=[root],
     binaries=[],
     # Harici araçlar veri olarak kopyalanır (PyInstaller bunları işlemeye/çözümlemeye çalışmasın)
-    datas=[(os.path.join(root, "bin", f), "bin") for f in ("ciadpi.exe", "goodbyedpi.exe", "WinDivert.dll", "WinDivert64.sys")]
+    datas=[(os.path.join(root, "bin", f), "bin") for f in ("ciadpi.exe", "goodbyedpi.exe", "WinDivert.dll", "WinDivert64.sys", "winws.exe", "cygwin1.dll", "discord_udp.bin")]
           + [(os.path.join(root, "bin", "licenses"), os.path.join("bin", "licenses"))],
     hiddenimports=["yenikapi.app", "yenikapi.netmon", "yenikapi.probe", "yenikapi.selftest", "PySide6.QtNetwork"],
     excludes=["tkinter", "unittest", "pydoc", "PySide6.QtQml", "PySide6.QtQuick", "PySide6.QtPdf", "PySide6.QtSvg",

@@ -22,7 +22,7 @@ from .ui.window import MainWindow, ScanDialog
 from .winutil import conflicts, is_admin, stop_conflicts
 
 log = logging.getLogger("app")
-ENGINE_KEYS = {"engine", "gdpi_preset", "gdpi_auto", "byedpi_preset", "byedpi_auto", "custom_args", "use_custom",
+ENGINE_KEYS = {"voice_udp", "engine", "gdpi_preset", "gdpi_auto", "byedpi_preset", "byedpi_auto", "custom_args", "use_custom",
                "host_mode", "hosts", "dns", "byedpi_scope"}
 
 

@@ -21,6 +21,7 @@ class Settings:
     use_custom: bool = False
     banned: list = field(default_factory=list)
     host_mode: str = "all"          # all | list
+    voice_udp: bool = True          # Discord sesli kanal (UDP/STUN) desteği — winws.exe eşlik süreci
     hosts: str = "\n".join(DEFAULT_HOSTS)
     dns: str = "doh"                # doh | ip[:port] | system  (bkz. strategies.DNS_OPTIONS)
     byedpi_scope: str = "all"       # all = tüm proxy trafiği | list = yalnızca listedeki alan adları (PAC)

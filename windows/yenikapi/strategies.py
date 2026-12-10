@@ -183,3 +183,16 @@ def parse_version(v: str) -> tuple[int, ...]:
         return tuple(int(x) for x in v.split("."))
     except ValueError:
         return (0,)
+
+
+# Discord sesli kanal: GoodbyeDPI/ByeDPI UDP'ye dokunmaz. winws (zapret) yalnızca Discord/STUN
+# olarak tanınan UDP paketlerinden önce sahte paket gönderir; diğer trafiğe dokunmaz.
+VOICE_UDP_PORTS = "19294-19344,50000-65535"
+
+
+def winws_voice_args(bin_path: str) -> list[str]:
+    import os
+    fake = os.path.join(bin_path, "discord_udp.bin")
+    return [f"--wf-udp={VOICE_UDP_PORTS}", f"--filter-udp={VOICE_UDP_PORTS}", "--filter-l7=discord,stun",
+            "--dpi-desync=fake", f"--dpi-desync-fake-discord={fake}", f"--dpi-desync-fake-stun={fake}",
+            "--dpi-desync-repeats=6"]
