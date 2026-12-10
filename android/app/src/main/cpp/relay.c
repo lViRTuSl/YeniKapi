@@ -292,7 +292,11 @@ static void handle_down(uint8_t *buf, int n) {
 
 static void *loop(void *arg) {
     loop_env = NULL;
+#ifdef __ANDROID__
     if (jvm) (*jvm)->AttachCurrentThread(jvm, &loop_env, NULL);
+#else
+    if (jvm) (*jvm)->AttachCurrentThread(jvm, (void **)&loop_env, NULL);  /* masaüstü JDK imzası */
+#endif
     uint8_t *buf = malloc(BUF_SIZE + 1);
     struct pollfd p[4] = { { R.tun, POLLIN, 0 }, { R.pair_c, POLLIN, 0 }, { R.side_c, POLLIN, 0 }, { R.ctl[0], POLLIN, 0 } };
     while (R.running) {
