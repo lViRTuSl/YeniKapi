@@ -99,6 +99,7 @@ jobs:
       - name: Kendi kendini sınama (exe)
         run: |
           $p = Start-Process dist\YeniKapi\YeniKapi.exe -ArgumentList "--selftest" -PassThru
+          $null = $p.Handle  # ExitCode için gerekli
           $done = $p.WaitForExit(180000)
           Get-Content "$env:APPDATA\YeniKapi\selftest.json"
           if (-not $done -or $p.ExitCode -ne 0) { exit 1 }
@@ -118,6 +119,7 @@ jobs:
           $v = (Get-Content ..\VERSION).Trim()
           # -Wait alt süreçleri de bekler (kurulum uygulamayı açar); yalnızca kurulumun kendisini bekle
           $p = Start-Process "out\YeniKapi-Setup-$v.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -PassThru
+          $null = $p.Handle  # ExitCode için gerekli
           if (-not $p.WaitForExit(300000)) { Write-Error "kurulum zaman aşımı"; exit 1 }
           if ($p.ExitCode -ne 0) { exit 1 }
           Start-Sleep 8
@@ -126,8 +128,10 @@ jobs:
           $exe = "$env:ProgramFiles\YeniKapi\YeniKapi.exe"
           if (-not (Test-Path $exe)) { Write-Error "kurulmadı"; exit 1 }
           $p = Start-Process $exe -ArgumentList "--selftest" -PassThru
+          $null = $p.Handle  # ExitCode için gerekli
           if (-not $p.WaitForExit(180000) -or $p.ExitCode -ne 0) { Get-Content "$env:APPDATA\YeniKapi\selftest.json"; exit 1 }
           $p = Start-Process "$env:ProgramFiles\YeniKapi\unins000.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait -PassThru
+          $null = $p.Handle  # ExitCode için gerekli
           if ($p.ExitCode -ne 0) { exit 1 }
           Start-Sleep 3
           if (Test-Path $exe) { Write-Error "kaldırma dosyaları silmedi"; exit 1 }
