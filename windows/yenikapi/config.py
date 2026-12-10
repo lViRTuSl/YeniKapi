@@ -22,7 +22,7 @@ class Settings:
     banned: list = field(default_factory=list)
     host_mode: str = "all"          # all | list
     hosts: str = "\n".join(DEFAULT_HOSTS)
-    dns: str = "1.1.1.1"            # GoodbyeDPI yönlendirme / ByeDPI sistem DNS'i; "system" = dokunma
+    dns: str = "doh"                # doh | ip[:port] | system  (bkz. strategies.DNS_OPTIONS)
     byedpi_scope: str = "all"       # all = tüm proxy trafiği | list = yalnızca listedeki alan adları (PAC)
     usage_stats: bool = True        # uygulama başına veri sayacı
     monitor: bool = True            # uç nokta / bağlantı izleme
@@ -32,6 +32,7 @@ class Settings:
     auto_update: bool = True
     last_update_check: float = 0.0
     theme: str = "dark"             # dark | light
+    cfg_ver: int = 2
     # Çökme sonrası geri yükleme
     proxy_backup: dict | None = None
     dns_backup: dict | None = None
@@ -48,7 +49,13 @@ class Store:
         try:
             raw = json.loads(self.path.read_text(encoding="utf-8"))
             known = {f.name for f in fields(Settings)}
-            return Settings(**{k: v for k, v in raw.items() if k in known})
+            s = Settings(**{k: v for k, v in raw.items() if k in known})
+            if raw.get("cfg_ver", 1) < 2:
+                # 0.4.x ve öncesi: 53. port DNS'leri İSS tarafından zehirlenebiliyordu -> şifreli DNS'e geç
+                if s.dns in ("1.1.1.1", "8.8.8.8", "77.88.8.8", "94.140.14.14", "9.9.9.9"):
+                    s.dns = "doh"
+                s.cfg_ver = 2
+            return s
         except Exception:
             return Settings()
 

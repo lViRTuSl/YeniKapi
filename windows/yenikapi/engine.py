@@ -10,7 +10,7 @@ import time
 from pathlib import Path
 
 from . import strategies as st
-from . import sysdns, sysproxy
+from . import dnsproxy, sysdns, sysproxy
 from .paths import bin_dir, data_dir
 from .winutil import CREATE_NO_WINDOW, IS_WIN, JobObject
 
@@ -35,6 +35,7 @@ class Engine:
         self._fails: list[float] = []
         self.active_engine = None
         self.active_args: list[str] = []
+        self.dns: dnsproxy.DnsProxy | None = None
 
     # ---- durum ----
     def _set(self, state, error=""):
@@ -95,7 +96,16 @@ class Engine:
         self.job.add(self.proc.pid)
         self.active_args = args
 
+    def _start_dns(self, dns: str, port: int) -> bool:
+        self.dns = dnsproxy.DnsProxy(dnsproxy.upstream_for(dns))
+        if not self.dns.start(port):
+            self.dns = None
+            return False
+        return True
+
     def _start_gdpi(self, s):
+        if s.dns == "doh" and not self._start_dns("doh", dnsproxy.GDPI_PORT):
+            raise RuntimeError(f"Yerel DNS sunucusu başlatılamadı ({dnsproxy.GDPI_PORT} portu kullanımda). Ayarlar'dan başka bir DNS seçin.")
         bl = None
         if s.host_mode == "list":
             p = data_dir() / "blacklist.txt"
@@ -105,6 +115,7 @@ class Engine:
         self.active_engine = "gdpi"
         time.sleep(1.2)  # WinDivert sürücüsü yüklenirken hata verirse hemen çıkar
         self._check_alive()
+        dnsproxy.flush_system_cache()  # önceden zehirlenmiş kayıtlar kalmasın
 
     def _start_byedpi(self, s):
         if _port_busy(st.BYEDPI_PORT):
@@ -124,7 +135,15 @@ class Engine:
         url = self.pac.start(st.pac_script(st.host_list(s) if s.byedpi_scope == "list" else None))
         sysproxy.apply_pac(url)
         if s.dns != "system" and s.dns_backup is None:
-            self.store.update(dns_backup={"items": sysdns.apply(s.dns)})
+            # Windows'ta DNS portu seçilemez: yerel sunucu (127.0.0.1:53) seçilen yöntemle (DoH / özel port) çözer
+            if self._start_dns(s.dns, 53):
+                v6 = "::1" if len(self.dns.ports) > 1 else None
+                self.store.update(dns_backup={"items": sysdns.apply("127.0.0.1", v6)})
+            else:
+                log.warning("127.0.0.1:53 kullanımda; DNS doğrudan ayarlanıyor")
+                ip = st.dns_target(s.dns)[0] if s.dns != "doh" else "1.1.1.1"
+                self.store.update(dns_backup={"items": sysdns.apply(ip)})
+        dnsproxy.flush_system_cache()
 
     def _check_alive(self):
         if self.proc and self.proc.poll() is not None:
@@ -149,6 +168,10 @@ class Engine:
             out.close()
             self._out = None
         cleanup_system(self.store, self.pac)
+        if self.dns:
+            self.dns.stop()
+            self.dns = None
+            dnsproxy.flush_system_cache()
         self.active_engine = None
 
     def _watchdog(self):

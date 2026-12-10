@@ -25,7 +25,7 @@ GUIDE = [
     ("🛠", "Bir site hâlâ açılmıyorsa", True, [
         "Strateji taramasını yeniden çalıştır.",
         "Çalışmayan ayarı Ayarlar > \"Mevcut stratejiyi yasakla\" ile ele; tarama bir sonrakini dener.",
-        "Ayarlar > DNS'ten başka bir sağlayıcı seç.",
+        "Ayarlar > DNS \"Şifreli DNS – DoH (önerilen)\" olsun. İnternet sağlayıcıları 53. porttaki DNS'e müdahale ederek siteyi yanlış adrese yönlendirebilir.",
         "Tarayıcıyı tamamen kapatıp yeniden aç.",
         "Kaspersky veya ESET kuruluysa GoodbyeDPI'ı engelleyebilir; ByeDPI'a geç ya da antivirüsü değiştir.",
     ]),

@@ -114,3 +114,44 @@ def test_firewall_resolve_and_quote():
     assert firewall.resolve("1.2.3.4") == ["1.2.3.4"]
     assert firewall.resolve("10.0.0.0/8") == ["10.0.0.0/8"]
     assert firewall._q("a'b") == "'a''b'"
+
+
+def test_dns_options_and_migration(tmp_path):
+    import json
+    s = Settings(dns="doh")
+    a = st.gdpi_args(s, desync="-5")
+    assert a == ["-5", "--dns-addr", "127.0.0.1", "--dns-port", "53535", "--dnsv6-addr", "::1", "--dnsv6-port", "53535"]
+    a = st.gdpi_args(Settings(dns="77.88.8.8:1253"), desync="-5")
+    assert a[1:] == ["--dns-addr", "77.88.8.8", "--dns-port", "1253", "--dnsv6-addr", "2a02:6b8::feed:0ff", "--dnsv6-port", "1253"]
+    assert st.gdpi_args(Settings(dns="system"), desync="-5") == ["-5"]
+    p = tmp_path / "old.json"
+    p.write_text(json.dumps({"dns": "1.1.1.1"}))
+    assert Store(p).s.dns == "doh"
+    p.write_text(json.dumps({"dns": "1.1.1.1", "cfg_ver": 2}))
+    assert Store(p).s.dns == "1.1.1.1"
+
+
+def test_dns_proxy_with_fake_upstream():
+    import socket as so
+    from yenikapi.dnsproxy import DnsProxy, build_query, min_ttl
+    calls = []
+
+    class Fake:
+        def query(self, q):
+            calls.append(q)
+            # yanıt: soru + A kaydı 1.2.3.4 TTL 300
+            ans = b"\xc0\x0c\x00\x01\x00\x01\x00\x00\x01\x2c\x00\x04\x01\x02\x03\x04"
+            return q[:2] + b"\x81\x80\x00\x01\x00\x01\x00\x00\x00\x00" + q[12:] + ans
+    d = DnsProxy(Fake())
+    assert d.start(0, v6=False)
+    try:
+        c = so.socket(so.AF_INET, so.SOCK_DGRAM)
+        c.settimeout(3)
+        for qid in (b"\xaa\xaa", b"\xbb\xbb"):
+            q = qid + build_query("discord.com")[2:]
+            c.sendto(q, ("127.0.0.1", d.port))
+            r = c.recv(512)
+            assert r[:2] == qid and r.endswith(b"\x01\x02\x03\x04") and min_ttl(r) == 300
+        assert len(calls) == 1  # ikinci sorgu önbellekten
+    finally:
+        d.stop()

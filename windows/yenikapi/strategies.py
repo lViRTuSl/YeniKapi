@@ -61,12 +61,27 @@ BYEDPI_SCAN = [
     "--disorder 10+ne --mod-http d,r --auto none",
 ]
 
+# Türk İSS'leri 53. porttaki DNS'e müdahale edebilir: önerilenler şifreli DNS ya da standart dışı port.
 DNS_OPTIONS = [
-    ("1.1.1.1", "Cloudflare (1.1.1.1)"), ("8.8.8.8", "Google (8.8.8.8)"), ("77.88.8.8", "Yandex (77.88.8.8)"),
-    ("94.140.14.14", "AdGuard (94.140.14.14)"), ("9.9.9.9", "Quad9 (9.9.9.9)"), ("system", "Sistem DNS'i (dokunma)"),
+    ("doh", "Şifreli DNS – DoH (önerilen)"),
+    ("77.88.8.8:1253", "Yandex, özel port 1253 (GoodbyeDPI-Turkey)"),
+    ("94.140.14.14:5353", "AdGuard, özel port 5353"),
+    ("1.1.1.1", "Cloudflare 1.1.1.1 (port 53, İSS araya girebilir)"),
+    ("8.8.8.8", "Google 8.8.8.8 (port 53, İSS araya girebilir)"),
+    ("system", "Sistem DNS'i (dokunma)"),
 ]
 DNS_V6 = {"1.1.1.1": "2606:4700:4700::1111", "8.8.8.8": "2001:4860:4860::8888", "77.88.8.8": "2a02:6b8::feed:0ff",
           "94.140.14.14": "2a10:50c0::ad1:ff", "9.9.9.9": "2620:fe::fe"}
+
+
+def dns_target(dns: str) -> tuple[str, int] | None:
+    """'doh' -> yerel DoH sunucusu; 'ip:port' / 'ip' -> doğrudan; 'system' -> None."""
+    if not dns or dns == "system":
+        return None
+    if dns == "doh":
+        return ("127.0.0.1", 53535)
+    ip, _, port = dns.partition(":")
+    return ip, int(port or 53)
 
 BYEDPI_PORT = 10880      # Android ile çakışma olmasın diye farklı
 BYEDPI_TEST_PORT = 10881
@@ -120,10 +135,13 @@ def tokenize(a: str) -> list[str]:
 
 def gdpi_args(s, desync: str | None = None, blacklist_path: str | None = None) -> list[str]:
     a = tokenize(desync if desync is not None else desync_args(s))
-    if s.dns and s.dns != "system":
-        a += ["--dns-addr", s.dns, "--dns-port", "53"]
-        if s.dns in DNS_V6:
-            a += ["--dnsv6-addr", DNS_V6[s.dns], "--dnsv6-port", "53"]
+    t = dns_target(s.dns)
+    if t:
+        ip, port = t
+        a += ["--dns-addr", ip, "--dns-port", str(port)]
+        v6 = "::1" if s.dns == "doh" else DNS_V6.get(ip)
+        if v6:
+            a += ["--dnsv6-addr", v6, "--dnsv6-port", str(port)]
     if s.host_mode == "list" and blacklist_path:
         a += ["--blacklist", blacklist_path]
     return a

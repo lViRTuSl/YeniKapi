@@ -154,7 +154,7 @@ class HomePage(QWidget):
         self.strategy.setText(st.display_name(s))
         scope = ("Tüm sistem (WinDivert)" if s.engine == "gdpi" else
                  ("Tarayıcılar ve sistem proxy'sini kullananlar" + (" • yalnızca listedeki alan adları" if s.byedpi_scope == "list" else "")))
-        dns = "DNS: " + (s.dns if s.dns != "system" else "sistem")
+        dns = "DNS: " + next((v for k, v in st.DNS_OPTIONS if k == s.dns), s.dns)
         self.mode.setText(f"{scope}\n{dns}" + ("  •  Alan adı listesi" if s.engine == "gdpi" and s.host_mode == "list" else ""))
         self.today_card.setVisible(s.usage_stats)
         b = self.ctl.banner()

@@ -102,6 +102,22 @@ def run() -> int:
         assert sysproxy.read() == before
         return "ok"
 
+    def dns_doh():
+        """Yerel DoH DNS sunucusu discord.com'u gerçek adresine çözer."""
+        import socket
+        from .dnsproxy import DnsProxy, build_query
+        d = DnsProxy()
+        assert d.start(0), "dinlenemedi"
+        try:
+            c = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            c.settimeout(6)
+            c.sendto(build_query("discord.com"), ("127.0.0.1", d.port))
+            r = c.recv(1024)
+            assert len(r) > 12 and (r[3] & 0x0F) == 0 and r[7] > 0, "yanıt yok/hatalı"
+            return f"{len(r)} bayt, {r[7]} kayıt"
+        finally:
+            d.stop()
+
     def fw():
         """Güvenlik duvarı kuralı gerçekten engeller, kaldırılınca bağlantı geri gelir."""
         import socket
@@ -132,6 +148,7 @@ def run() -> int:
     check("structs", structs)
     check("pac_proxy_roundtrip", proxy_roundtrip)
     check("byedpi_proxy", byedpi_proxy)
+    check("dns_doh", dns_doh)
     if is_admin():
         check("goodbyedpi", gdpi)
         check("etw_network", etw_net)

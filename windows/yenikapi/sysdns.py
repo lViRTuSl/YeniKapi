@@ -24,10 +24,10 @@ def snapshot() -> list[dict]:
     return data if isinstance(data, list) else [data]
 
 
-def apply(dns: str) -> list[dict]:
+def apply(dns: str, v6: str | None = None) -> list[dict]:
     """DNS'i uygular, geri yükleme için önceki durumu döndürür."""
     before = snapshot()
-    servers = [dns] + ([DNS_V6[dns]] if dns in DNS_V6 else [])
+    servers = [dns] + ([v6] if v6 else ([DNS_V6[dns]] if dns in DNS_V6 else []))
     for a in before:
         powershell(f"Set-DnsClientServerAddress -InterfaceIndex {int(a['i'])} -ServerAddresses @({','.join(repr(x) for x in servers)})")
     powershell("Clear-DnsClientCache")

@@ -1,5 +1,11 @@
 # Değişiklikler
 
+## 0.4.2
+- Windows: Discord masaüstü uygulamasının bağlanamaması giderildi. Sebep: İnternet sağlayıcıları 53. porttaki DNS sorgularına müdahale ederek discord.com'u yanlış adrese yönlendiriyordu
+- Windows: yeni varsayılan "Şifreli DNS (DoH)" — yerel DNS sunucusu sorguları şifreli çözer; Yandex 1253 ve AdGuard 5353 özel port seçenekleri
+- Windows: motor açılıp kapanırken DNS önbelleği temizleniyor; strateji taraması artık gerçek uygulamaların yolunu (sistem DNS'i) test ediyor
+- Eski DNS ayarı (port 53) kullananlar otomatik olarak şifreli DNS'e geçirilir
+
 ## 0.4.1
 - Yazı ve düğmeler her ekran boyutuna ve yazı ölçeğine uyuyor: uzun yazılar küçülerek tek satıra sığıyor, düğme satırları sığmayınca alt satıra geçiyor, sayfalar yana taşmıyor
 - Windows: Windows'un "metni büyüt" ayarına uyuyor; seçili düğmelerde yazı kırpılması giderildi; dar pencerede Kalkan sayfası alt alta diziliyor
