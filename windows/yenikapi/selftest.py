@@ -104,26 +104,29 @@ def run() -> int:
 
     def fw():
         """Güvenlik duvarı kuralı gerçekten engeller, kaldırılınca bağlantı geri gelir."""
+        import socket
         from . import firewall
         from .winutil import powershell
-        firewall.remove_all()
-        name = firewall.add(target="github.com")
+        ip = socket.gethostbyname("github.com")
+
+        def reach() -> bool:
+            try:
+                socket.create_connection((ip, 443), timeout=5).close()
+                return True
+            except OSError:
+                return False
+        assert reach(), "github.com başlangıçta erişilemiyor"
+        name = firewall.add(target=ip)
         try:
             assert any(r["name"] == name for r in firewall.list_rules()), "kural listede yok"
             on = "True" in powershell("(Get-NetFirewallProfile | Where-Object Enabled).Count -gt 0").stdout
             if on:
-                try:
-                    urllib.request.urlopen("https://github.com", timeout=6)
-                    raise AssertionError("engellenen adrese bağlanılabildi")
-                except AssertionError:
-                    raise
-                except Exception:
-                    pass
+                assert not reach(), "engellenen adrese bağlanılabildi"
         finally:
             firewall.remove(name)
         assert not any(r["name"] == name for r in firewall.list_rules()), "kural silinmedi"
-        with urllib.request.urlopen("https://github.com", timeout=10) as r:
-            return f"engelleme {'doğrulandı' if on else 'profil kapalı, yalnızca kural'}; kaldırınca HTTP {r.status}"
+        assert reach(), "kural kaldırılınca bağlantı geri gelmedi"
+        return f"engelleme {'doğrulandı' if on else 'profil kapalı, yalnızca kural'}"
 
     check("files", files)
     check("structs", structs)

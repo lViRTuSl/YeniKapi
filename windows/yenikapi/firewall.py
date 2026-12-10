@@ -45,26 +45,22 @@ def resolve(target: str) -> list[str]:
         return [target]
     except ValueError:
         pass
-    ips: list[str] = []
+    # CDN'ler farklı çözücülere farklı adres verebilir: tüm kaynakların birleşimi alınır
+    ips: set[str] = set()
+    import urllib.request
+    from .probe import DOH
+    for t in ("A", "AAAA"):
+        for url in DOH:
+            try:
+                req = urllib.request.Request(url.format(target).replace("type=A", f"type={t}"), headers={"Accept": "application/dns-json"})
+                with urllib.request.urlopen(req, timeout=4) as r:
+                    ips |= {a["data"] for a in json.load(r).get("Answer", []) if a.get("type") in (1, 28)}
+            except Exception:
+                continue
     try:
-        from .probe import DOH
-        import urllib.request
-        for t in ("A", "AAAA"):
-            for url in DOH:
-                try:
-                    req = urllib.request.Request(url.format(target).replace("type=A", f"type={t}"), headers={"Accept": "application/dns-json"})
-                    with urllib.request.urlopen(req, timeout=4) as r:
-                        ips += [a["data"] for a in json.load(r).get("Answer", []) if a.get("type") in (1, 28)]
-                    break
-                except Exception:
-                    continue
-    except Exception:
+        ips |= {i[4][0] for i in socket.getaddrinfo(target, None)}
+    except OSError:
         pass
-    if not ips:
-        try:
-            ips = list({i[4][0] for i in socket.getaddrinfo(target, None)})
-        except OSError:
-            pass
     return sorted(set(ips))
 
 
