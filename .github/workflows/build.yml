@@ -116,27 +116,30 @@ jobs:
           Copy-Item "dist\YeniKapi-Setup-$v.exe", "dist\YeniKapi-Windows-$v-portable.zip" out\
       - name: Kurulum sınaması (sessiz kur, çalıştır, kaldır)
         run: |
+          function RunWait($file, $argList, $ms) {
+            $p = Start-Process $file -ArgumentList $argList -PassThru
+            $null = $p.Handle  # ExitCode için gerekli
+            if (-not $p.WaitForExit($ms)) { throw "zaman aşımı: $file" }
+            Write-Host "$file -> $($p.ExitCode)"
+            return $p.ExitCode
+          }
           $v = (Get-Content ..\VERSION).Trim()
-          # -Wait alt süreçleri de bekler (kurulum uygulamayı açar); yalnızca kurulumun kendisini bekle
-          $p = Start-Process "out\YeniKapi-Setup-$v.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -PassThru
-          $null = $p.Handle  # ExitCode için gerekli
-          if (-not $p.WaitForExit(300000)) { Write-Error "kurulum zaman aşımı"; exit 1 }
-          if ($p.ExitCode -ne 0) { exit 1 }
+          # -Wait alt süreçleri de bekler (kurulum uygulamayı açar); yalnızca kurulumun kendisi beklenir
+          if ((RunWait "out\YeniKapi-Setup-$v.exe" @("/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/LOG=setup.log") 300000) -ne 0) { Get-Content setup.log -Tail 40; exit 1 }
           Start-Sleep 8
           if (-not (Get-Process YeniKapi -ErrorAction SilentlyContinue)) { Write-Error "kurulum sonrası uygulama açılmadı"; exit 1 }
           Get-Process YeniKapi -ErrorAction SilentlyContinue | Stop-Process -Force
           $exe = "$env:ProgramFiles\YeniKapi\YeniKapi.exe"
           if (-not (Test-Path $exe)) { Write-Error "kurulmadı"; exit 1 }
-          $p = Start-Process $exe -ArgumentList "--selftest" -PassThru
-          $null = $p.Handle  # ExitCode için gerekli
-          if (-not $p.WaitForExit(180000) -or $p.ExitCode -ne 0) { Get-Content "$env:APPDATA\YeniKapi\selftest.json"; exit 1 }
-          $p = Start-Process "$env:ProgramFiles\YeniKapi\unins000.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait -PassThru
-          $null = $p.Handle  # ExitCode için gerekli
-          if ($p.ExitCode -ne 0) { exit 1 }
-          Start-Sleep 3
+          if ((RunWait $exe @("--selftest") 180000) -ne 0) { Get-Content "$env:APPDATA\YeniKapi\selftest.json"; exit 1 }
+          # Kaldırıcı kendini geçici klasöre kopyalayıp oradan sürer: dosyalar silinene kadar beklenir
+          $null = RunWait "$env:ProgramFiles\YeniKapi\unins000.exe" @("/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART") 120000
+          for ($i = 0; $i -lt 60 -and (Test-Path $exe); $i++) { Start-Sleep 2 }
           if (Test-Path $exe) { Write-Error "kaldırma dosyaları silmedi"; exit 1 }
-          $task = schtasks /Query /TN YeniKapi 2>$null
+          schtasks /Query /TN YeniKapi *> $null
           if ($LASTEXITCODE -eq 0) { Write-Error "kaldırma görevi silmedi"; exit 1 }
+          Write-Host "kur / çalıştır / kaldır: tamam"
+          exit 0
       - uses: actions/upload-artifact@v4
         with: { name: windows, path: windows/out/ }
 
