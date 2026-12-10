@@ -1,0 +1,214 @@
+"""Motor yöneticisi: GoodbyeDPI (WinDivert, sistem geneli) veya ByeDPI (ciadpi + PAC proxy).
+Alt süreç iş nesnesine (Job Object) bağlanır; çökerse geri çekilmeli yeniden başlatılır; sistem ayarları her durumda geri yüklenir."""
+from __future__ import annotations
+
+import logging
+import socket
+import subprocess
+import threading
+import time
+from pathlib import Path
+
+from . import strategies as st
+from . import sysdns, sysproxy
+from .paths import bin_dir, data_dir
+from .winutil import CREATE_NO_WINDOW, IS_WIN, JobObject
+
+log = logging.getLogger("engine")
+
+IDLE, STARTING, RUNNING, ERROR = "idle", "starting", "running", "error"
+
+
+class Engine:
+    def __init__(self, store, on_state=None):
+        self.store = store
+        self.on_state = on_state or (lambda *_: None)
+        self.state = IDLE
+        self.error = ""
+        self.since = 0.0
+        self.proc: subprocess.Popen | None = None
+        self.job = JobObject()
+        self.pac = sysproxy.PacServer()
+        self._lock = threading.RLock()
+        self._want = False
+        self._watch: threading.Thread | None = None
+        self._fails: list[float] = []
+        self.active_engine = None
+        self.active_args: list[str] = []
+
+    # ---- durum ----
+    def _set(self, state, error=""):
+        self.state, self.error = state, error
+        if state == RUNNING and not self.since:
+            self.since = time.time()
+        if state != RUNNING:
+            self.since = 0.0
+        self.on_state(state, error)
+
+    @property
+    def running(self):
+        return self.state in (RUNNING, STARTING)
+
+    # ---- başlat / durdur ----
+    def start(self):
+        with self._lock:
+            self._want = True
+            self._start_locked()
+            if self._watch is None or not self._watch.is_alive():
+                self._watch = threading.Thread(target=self._watchdog, name="engine-watch", daemon=True)
+                self._watch.start()
+
+    def stop(self):
+        with self._lock:
+            self._want = False
+            self._stop_locked()
+            self._set(IDLE)
+
+    def restart(self):
+        with self._lock:
+            if self._want:
+                self._stop_locked()
+                self._start_locked()
+
+    def _start_locked(self):
+        s = self.store.s
+        self._set(STARTING)
+        try:
+            if s.engine == "gdpi":
+                self._start_gdpi(s)
+            else:
+                self._start_byedpi(s)
+            self._set(RUNNING)
+        except Exception as e:
+            log.exception("start")
+            self._stop_locked()
+            self._set(ERROR, str(e))
+
+    def _spawn(self, exe: Path, args: list[str]):
+        if not exe.exists():
+            raise RuntimeError(f"{exe.name} bulunamadı. Uygulamayı yeniden kurun (antivirüs silmiş olabilir).")
+        log.info("spawn %s %s", exe.name, args)
+        # Çıktı dosyaya: boru dolup sürecin kilitlenmesi mümkün olmasın
+        self._out = open(data_dir() / "engine.log", "wb")
+        self.proc = subprocess.Popen([str(exe)] + args, cwd=str(exe.parent), stdout=self._out, stderr=subprocess.STDOUT,
+                                     stdin=subprocess.DEVNULL, creationflags=CREATE_NO_WINDOW if IS_WIN else 0)
+        self.job.add(self.proc.pid)
+        self.active_args = args
+
+    def _start_gdpi(self, s):
+        bl = None
+        if s.host_mode == "list":
+            p = data_dir() / "blacklist.txt"
+            p.write_text("\n".join(st.host_list(s)) + "\n", encoding="utf-8")
+            bl = str(p)
+        self._spawn(bin_dir() / "goodbyedpi.exe", st.gdpi_args(s, blacklist_path=bl))
+        self.active_engine = "gdpi"
+        time.sleep(1.2)  # WinDivert sürücüsü yüklenirken hata verirse hemen çıkar
+        self._check_alive()
+
+    def _start_byedpi(self, s):
+        if _port_busy(st.BYEDPI_PORT):
+            raise RuntimeError(f"{st.BYEDPI_PORT} portu kullanımda (başka bir ByeDPI çalışıyor olabilir).")
+        self._spawn(bin_dir() / "ciadpi.exe", st.byedpi_args(s))
+        self.active_engine = "byedpi"
+        for _ in range(40):
+            self._check_alive()
+            if _port_busy(st.BYEDPI_PORT):
+                break
+            time.sleep(0.05)
+        else:
+            raise RuntimeError("ByeDPI yanıt vermiyor.")
+        # Sistem ayarlarını değiştirmeden önce yedekle (çökme sonrası da geri yüklenebilsin)
+        if s.proxy_backup is None:
+            self.store.update(proxy_backup=_enc(sysproxy.read()))
+        url = self.pac.start(st.pac_script(st.host_list(s) if s.byedpi_scope == "list" else None))
+        sysproxy.apply_pac(url)
+        if s.dns != "system" and s.dns_backup is None:
+            self.store.update(dns_backup={"items": sysdns.apply(s.dns)})
+
+    def _check_alive(self):
+        if self.proc and self.proc.poll() is not None:
+            try:
+                err = (data_dir() / "engine.log").read_bytes()[-2000:].decode("utf-8", "replace").strip()
+            except OSError:
+                err = ""
+            code = self.proc.returncode
+            self.proc = None
+            raise RuntimeError(_explain(code, err))
+
+    def _stop_locked(self):
+        p, self.proc = self.proc, None
+        if p and p.poll() is None:
+            p.terminate()
+            try:
+                p.wait(5)
+            except subprocess.TimeoutExpired:
+                p.kill()
+        out = getattr(self, "_out", None)
+        if out:
+            out.close()
+            self._out = None
+        cleanup_system(self.store, self.pac)
+        self.active_engine = None
+
+    def _watchdog(self):
+        while True:
+            time.sleep(2)
+            with self._lock:
+                if not self._want:
+                    return
+                if self.state == RUNNING and self.proc and self.proc.poll() is not None:
+                    now = time.time()
+                    self._fails = [t for t in self._fails if now - t < 120] + [now]
+                    log.warning("motor beklenmedik şekilde kapandı (kod %s)", self.proc.returncode)
+                    if len(self._fails) > 5:
+                        self._stop_locked()
+                        self._set(ERROR, "Motor tekrar tekrar kapandı. Stratejiyi değiştirin veya çakışan programları kapatın.")
+                        self._want = False
+                        return
+                    time.sleep(min(2 ** len(self._fails), 20))
+                    self._stop_locked()
+                    self._start_locked()
+
+
+def cleanup_system(store, pac=None):
+    """Proxy ve DNS'i yedekten geri yükler. Başlangıçta da çağrılır (önceki çökmeden kalanlar için)."""
+    s = store.s
+    if s.proxy_backup is not None:
+        try:
+            sysproxy.write(_dec(s.proxy_backup))
+        except Exception:
+            log.exception("proxy restore")
+        store.update(proxy_backup=None)
+    if pac:
+        pac.stop()
+    if s.dns_backup is not None:
+        try:
+            sysdns.restore(s.dns_backup.get("items"))
+        except Exception:
+            log.exception("dns restore")
+        store.update(dns_backup=None)
+
+
+def _enc(state: dict) -> dict:
+    return {k: (list(v) if v is not None else None) for k, v in state.items()}
+
+
+def _dec(state: dict) -> dict:
+    return {k: (tuple(v) if v is not None else None) for k, v in state.items()}
+
+
+def _port_busy(port: int) -> bool:
+    with socket.socket() as so:
+        so.settimeout(0.2)
+        return so.connect_ex(("127.0.0.1", port)) == 0
+
+
+def _explain(code, err: str) -> str:
+    low = err.lower()
+    if "windivert" in low or "error opening filter" in low or code in (5, 1275, 577):
+        return ("WinDivert sürücüsü yüklenemedi. Uygulamayı yönetici olarak çalıştırın; Kaspersky/ESET gibi antivirüsler "
+                "veya başka bir GoodbyeDPI/zapret hizmeti engelliyor olabilir.")
+    if "unknown option" in low or "invalid" in low:
+        return "Strateji argümanları geçersiz: " + err[:200]
+    return f"Motor başlatılamadı (kod {code}). {err[:200]}"

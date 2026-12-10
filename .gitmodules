@@ -1,0 +1,6 @@
+[submodule "android/app/src/main/cpp/byedpi"]
+	path = android/app/src/main/cpp/byedpi
+	url = https://github.com/hufrea/byedpi
+[submodule "android/app/src/main/jni/hev-socks5-tunnel"]
+	path = android/app/src/main/jni/hev-socks5-tunnel
+	url = https://github.com/heiher/hev-socks5-tunnel

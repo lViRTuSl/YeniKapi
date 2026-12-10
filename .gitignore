@@ -1,0 +1,16 @@
+.gradle/
+build/
+local.properties
+keystore.properties
+*.jks
+*.keystore
+.idea/
+*.iml
+android/app/src/main/jniLibs/
+android/app/.cxx/
+__pycache__/
+*.pyc
+windows/dist/
+windows/build/
+windows/bin/
+windows/.venv/

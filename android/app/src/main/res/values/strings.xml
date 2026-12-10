@@ -1,0 +1,4 @@
+<resources>
+    <string name="w_toggle">Tek dokunuşla DPI aşımını aç/kapat</string>
+    <string name="w_status">Durum, bugünkü kullanım ve en çok kullanan uygulamalar</string>
+</resources>

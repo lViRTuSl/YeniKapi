@@ -1,0 +1,122 @@
+"""CI ve kullanıcı için kendi kendini sınama: python -m yenikapi --selftest / YeniKapi.exe --selftest
+Sonuçları %APPDATA%\\YeniKapi\\selftest.json dosyasına ve stdout'a yazar; başarısızsa 1 döner."""
+from __future__ import annotations
+
+import ctypes
+import json
+import subprocess
+import sys
+import time
+import traceback
+import urllib.request
+
+from . import VERSION
+from . import strategies as st
+from .paths import bin_dir, data_dir
+from .winutil import CREATE_NO_WINDOW, IS_WIN, is_admin
+
+
+def run() -> int:
+    res = {"version": VERSION, "admin": is_admin(), "checks": {}}
+    ok_all = True
+
+    def check(name, fn):
+        nonlocal ok_all
+        try:
+            v = fn()
+            res["checks"][name] = {"ok": True, "info": v}
+        except Exception as e:
+            ok_all = False
+            res["checks"][name] = {"ok": False, "error": f"{type(e).__name__}: {e}", "trace": traceback.format_exc()[-800:]}
+
+    def files():
+        need = ["ciadpi.exe", "goodbyedpi.exe", "WinDivert.dll", "WinDivert64.sys"]
+        missing = [f for f in need if not (bin_dir() / f).exists()]
+        assert not missing, f"eksik: {missing}"
+        return str(bin_dir())
+
+    def structs():
+        from . import etw
+        bad = {k.__name__: ctypes.sizeof(k) for k, v in etw.EXPECTED_SIZES.items() if ctypes.sizeof(k) != v}
+        assert not bad, bad
+        return "ok"
+
+    def byedpi_proxy():
+        """ciadpi.exe açılır ve SOCKS5 üzerinden gerçek bir HTTPS isteği geçer."""
+        from . import probe
+        exe = bin_dir() / "ciadpi.exe"
+        p = subprocess.Popen([str(exe)] + st.byedpi_args(type("S", (), {"use_custom": False, "custom_args": "", "engine": "byedpi",
+                                                                       "byedpi_preset": "Standart", "byedpi_auto": ""})(), st.BYEDPI_TEST_PORT),
+                             cwd=str(exe.parent), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=CREATE_NO_WINDOW if IS_WIN else 0)
+        try:
+            assert probe._wait_port(st.BYEDPI_TEST_PORT, p, 5), "port açılmadı"
+            return f"{probe.via_socks(st.BYEDPI_TEST_PORT, host='github.com') * 1000:.0f} ms"
+        finally:
+            p.kill()
+
+    def gdpi():
+        """goodbyedpi.exe WinDivert sürücüsünü yükleyip çalışır durumda kalır, bu sırada HTTPS çalışır."""
+        exe = bin_dir() / "goodbyedpi.exe"
+        p = subprocess.Popen([str(exe), "-5", "--set-ttl", "5"], cwd=str(exe.parent), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                             creationflags=CREATE_NO_WINDOW if IS_WIN else 0)
+        try:
+            time.sleep(3)
+            assert p.poll() is None, "kapandı: " + (p.stdout.read() or b"").decode(errors="replace")[-400:]
+            with urllib.request.urlopen("https://github.com", timeout=10) as r:
+                return f"HTTP {r.status}"
+        finally:
+            p.kill()
+
+    def etw_net():
+        """ETW oturumu açılır, bu sürecin HTTPS trafiği doğru PID ve 443 portuyla görülür."""
+        import os
+        from .netmon import NetMonitor
+        from .stats import Stats
+        m = NetMonitor(Stats(data_dir() / "selftest.db"), track_endpoints=True)
+        assert m.start(), m.error
+        try:
+            for _ in range(6):
+                urllib.request.urlopen("https://github.com", timeout=10).read()
+                time.sleep(0.5)
+            time.sleep(2)
+            me = os.getpid()
+            with m.lock:
+                mine = m.app_tick.get(me, [0, 0])
+                flows = [k for k in m.flows if k[0] == me]
+            assert m._be is not None, "port bayt sırası belirlenemedi"
+            assert sum(mine) > 0, "bu sürecin trafiği görülmedi"
+            assert any(k[3] == 443 for k in flows), f"443 portu bulunamadı: {flows[:5]}"
+            return {"bytes": mine, "flows": len(flows), "big_endian": m._be}
+        finally:
+            m.stop()
+
+    def proxy_roundtrip():
+        from . import sysproxy
+        before = sysproxy.read()
+        srv = sysproxy.PacServer()
+        url = srv.start(st.pac_script(None))
+        body = urllib.request.urlopen(url, timeout=5).read().decode()
+        srv.stop()
+        assert "FindProxyForURL" in body
+        sysproxy.write(before)
+        assert sysproxy.read() == before
+        return "ok"
+
+    check("files", files)
+    check("structs", structs)
+    check("pac_proxy_roundtrip", proxy_roundtrip)
+    check("byedpi_proxy", byedpi_proxy)
+    if is_admin():
+        check("goodbyedpi", gdpi)
+        check("etw_network", etw_net)
+    else:
+        res["checks"]["admin_required"] = {"ok": False, "error": "yönetici değil; GoodbyeDPI ve ETW sınanmadı"}
+        ok_all = False
+    res["ok"] = ok_all
+    out = json.dumps(res, ensure_ascii=False, indent=2)
+    (data_dir() / "selftest.json").write_text(out, encoding="utf-8")
+    try:
+        sys.stdout.write(out + "\n")
+    except Exception:
+        pass
+    return 0 if ok_all else 1
