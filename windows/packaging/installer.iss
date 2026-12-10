@@ -48,7 +48,7 @@ Name: "{autodesktop}\YeniKapı"; Filename: "{app}\YeniKapi.exe"; Tasks: desktopi
 [Run]
 ; Sessiz güncellemeden sonra uygulamayı yeniden aç
 Filename: "{app}\YeniKapi.exe"; Parameters: "--after-update"; Flags: nowait skipifnotsilent
-Filename: "{app}\YeniKapi.exe"; Description: "YeniKapı'yı başlat"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\YeniKapi.exe"; Description: "YeniKapı'yı başlat"; Flags: nowait postinstall skipifsilent runascurrentuser
 
 [UninstallRun]
 Filename: "{app}\YeniKapi.exe"; Parameters: "--cleanup"; Flags: runhidden waituntilterminated; RunOnceId: "cleanup"
