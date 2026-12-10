@@ -72,7 +72,13 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleRelease
+        # Maven Central zaman zaman 429 (hız sınırı) döndürür: geçici ağ hatasında bekleyip yeniden dene
+        run: |
+          for i in 1 2 3; do
+            ./gradlew --no-daemon testDebugUnitTest lintDebug assembleRelease && exit 0
+            echo "::warning::Deneme $i başarısız, 60 sn sonra yeniden denenecek"; sleep 60
+          done
+          exit 1
       - name: APK
         run: |
           V=$(cat VERSION)
