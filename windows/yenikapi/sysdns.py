@@ -26,6 +26,8 @@ def snapshot() -> list[dict]:
 
 def apply(dns: str, v6: str | None = None) -> list[dict]:
     """DNS'i uygular, geri yükleme için önceki durumu döndürür."""
+    if not IS_WIN:
+        return []
     before = snapshot()
     servers = [dns] + ([v6] if v6 else ([DNS_V6[dns]] if dns in DNS_V6 else []))
     for a in before:

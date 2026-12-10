@@ -118,6 +118,32 @@ def run() -> int:
         finally:
             d.stop()
 
+    def gdpi_doh_e2e():
+        """Gerçek kullanım yolu: GoodbyeDPI + sistem DNS'i -> yerel DoH sunucusu; sistem çözücüsüyle discord.com'a bağlanılır."""
+        import socket
+        from . import probe, sysdns
+        from .dnsproxy import DnsProxy, flush_system_cache
+        d = DnsProxy()
+        assert d.start(53), "127.0.0.1:53 dinlenemedi"
+        exe = bin_dir() / "goodbyedpi.exe"
+        p = subprocess.Popen([str(exe), "-5", "--set-ttl", "5"], cwd=str(exe.parent), stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL, creationflags=CREATE_NO_WINDOW if IS_WIN else 0)
+        before = None
+        try:
+            before = sysdns.apply("127.0.0.1", "::1" if len(d.ports) > 1 else None)
+            flush_system_cache()
+            time.sleep(2)
+            assert p.poll() is None, "goodbyedpi kapandı"
+            ip = socket.getaddrinfo("discord.com", 443, socket.AF_INET)[0][4][0]
+            ms = probe.direct("discord.com", ip=ip) * 1000
+            return f"discord.com -> {ip}, TLS {ms:.0f} ms"
+        finally:
+            if before is not None:
+                sysdns.restore(before)
+            p.kill()
+            d.stop()
+            flush_system_cache()
+
     def fw():
         """Güvenlik duvarı kuralı gerçekten engeller, kaldırılınca bağlantı geri gelir."""
         import socket
@@ -152,6 +178,7 @@ def run() -> int:
     if is_admin():
         check("goodbyedpi", gdpi)
         check("etw_network", etw_net)
+        check("gdpi_doh_e2e", gdpi_doh_e2e)
         check("firewall", fw)
     else:
         res["checks"]["admin_required"] = {"ok": False, "error": "yönetici değil; GoodbyeDPI ve ETW sınanmadı"}

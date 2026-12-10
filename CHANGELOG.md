@@ -1,5 +1,9 @@
 # Değişiklikler
 
+## 0.4.3
+- Windows: 0.4.2'de GoodbyeDPI + Şifreli DNS ile alan adlarının çözülememesi giderildi (WinDivert DNS'i yerel sunucuya yönlendiremiyor). Artık Windows DNS'i doğrudan yerel şifreli DNS sunucusuna ayarlanıyor; olmazsa Yandex 1253'e düşülüyor
+- Strateji taraması GoodbyeDPI-Turkey'nin kanıtlanmış DNS yolunu (Yandex 1253) kullanıyor
+
 ## 0.4.2
 - Windows: Discord masaüstü uygulamasının bağlanamaması giderildi. Sebep: İnternet sağlayıcıları 53. porttaki DNS sorgularına müdahale ederek discord.com'u yanlış adrese yönlendiriyordu
 - Windows: yeni varsayılan "Şifreli DNS (DoH)" — yerel DNS sunucusu sorguları şifreli çözer; Yandex 1253 ve AdGuard 5353 özel port seçenekleri

@@ -119,8 +119,10 @@ def test_firewall_resolve_and_quote():
 def test_dns_options_and_migration(tmp_path):
     import json
     s = Settings(dns="doh")
-    a = st.gdpi_args(s, desync="-5")
-    assert a == ["-5", "--dns-addr", "127.0.0.1", "--dns-port", "53535", "--dnsv6-addr", "::1", "--dnsv6-port", "53535"]
+    # DoH: GoodbyeDPI DNS'e dokunmaz (WinDivert loopback'e yönlendiremez); yedek yol Yandex 1253
+    assert st.gdpi_args(s, desync="-5") == ["-5"]
+    assert st.gdpi_args(s, desync="-5", doh_fallback=True)[1:5] == ["--dns-addr", "77.88.8.8", "--dns-port", "1253"]
+    assert all("127.0.0.1" not in x for x in st.gdpi_args(s, desync="-5", doh_fallback=True))
     a = st.gdpi_args(Settings(dns="77.88.8.8:1253"), desync="-5")
     assert a[1:] == ["--dns-addr", "77.88.8.8", "--dns-port", "1253", "--dnsv6-addr", "2a02:6b8::feed:0ff", "--dnsv6-port", "1253"]
     assert st.gdpi_args(Settings(dns="system"), desync="-5") == ["-5"]

@@ -101,7 +101,7 @@ def try_byedpi(s, desync: str, ip: str) -> tuple[bool, float, str]:
 def try_gdpi(s, desync: str, ip: str) -> tuple[bool, float, str]:
     """Gerçek uygulamalarla aynı yol: GoodbyeDPI + DNS yönlendirmesi + sistem çözücüsü."""
     exe = bin_dir() / "goodbyedpi.exe"
-    args = st.gdpi_args(s, desync=desync)
+    args = st.gdpi_args(s, desync=desync, doh_fallback=True)  # taramada kanıtlanmış Yandex 1253 yolu
     p = subprocess.Popen([str(exe)] + args, cwd=str(exe.parent), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                          creationflags=CREATE_NO_WINDOW if IS_WIN else 0)
     try:
@@ -134,17 +134,7 @@ def scan(s, all_: bool, on_step, should_stop=lambda: False) -> str | None:
         on_step(0, len(cands), ("", False, 0, "Ad çözümlenemedi (internet yok?)"))
         return None
     fn = try_gdpi if s.engine == "gdpi" else try_byedpi
-    dns = None
-    if s.engine == "gdpi" and s.dns == "doh":
-        from .dnsproxy import GDPI_PORT, DnsProxy
-        dns = DnsProxy()
-        if not dns.start(GDPI_PORT):
-            dns = None
-    try:
-        return _scan(cands, fn, s, ip, all_, on_step, should_stop)
-    finally:
-        if dns:
-            dns.stop()
+    return _scan(cands, fn, s, ip, all_, on_step, should_stop)
 
 
 def _scan(cands, fn, s, ip, all_, on_step, should_stop):

@@ -79,7 +79,7 @@ def dns_target(dns: str) -> tuple[str, int] | None:
     if not dns or dns == "system":
         return None
     if dns == "doh":
-        return ("127.0.0.1", 53535)
+        return ("127.0.0.1", 53)
     ip, _, port = dns.partition(":")
     return ip, int(port or 53)
 
@@ -133,13 +133,24 @@ def tokenize(a: str) -> list[str]:
     return shlex.split(a, posix=True)
 
 
-def gdpi_args(s, desync: str | None = None, blacklist_path: str | None = None) -> list[str]:
+YANDEX_1253 = "77.88.8.8:1253"
+
+
+def gdpi_args(s, desync: str | None = None, blacklist_path: str | None = None, doh_fallback: bool = False) -> list[str]:
+    """DoH modunda GoodbyeDPI DNS'e dokunmaz (sistem DNS'i yerel sunucuya ayarlanır): WinDivert
+    DNS'i loopback'e yönlendiremiyor. doh_fallback=True: Yandex 1253 yönlendirmesi (kanıtlanmış yol)."""
     a = tokenize(desync if desync is not None else desync_args(s))
-    t = dns_target(s.dns)
+    dns = s.dns
+    if dns == "doh":
+        if not doh_fallback:
+            dns = "system"
+        else:
+            dns = YANDEX_1253
+    t = dns_target(dns)
     if t:
         ip, port = t
         a += ["--dns-addr", ip, "--dns-port", str(port)]
-        v6 = "::1" if s.dns == "doh" else DNS_V6.get(ip)
+        v6 = DNS_V6.get(ip)
         if v6:
             a += ["--dnsv6-addr", v6, "--dnsv6-port", str(port)]
     if s.host_mode == "list" and blacklist_path:

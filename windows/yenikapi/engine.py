@@ -103,15 +103,33 @@ class Engine:
             return False
         return True
 
+    def _system_dns_local(self, s) -> bool:
+        """Sistem DNS'ini yerel sunucuya (127.0.0.1:53) ayarlar; seçilen yöntemle (DoH / özel port) çözer."""
+        if s.dns_backup is not None:
+            return True
+        if not self._start_dns(s.dns, 53):
+            return False
+        v6 = "::1" if len(self.dns.ports) > 1 else None
+        try:
+            self.store.update(dns_backup={"items": sysdns.apply("127.0.0.1", v6)})
+        except Exception:
+            log.exception("sistem DNS'i ayarlanamadı")
+            self.dns.stop()
+            self.dns = None
+            return False
+        return True
+
     def _start_gdpi(self, s):
-        if s.dns == "doh" and not self._start_dns("doh", dnsproxy.GDPI_PORT):
-            raise RuntimeError(f"Yerel DNS sunucusu başlatılamadı ({dnsproxy.GDPI_PORT} portu kullanımda). Ayarlar'dan başka bir DNS seçin.")
+        fallback = False
+        if s.dns == "doh" and not self._system_dns_local(s):
+            log.warning("127.0.0.1:53 kullanımda; GoodbyeDPI Yandex 1253 yönlendirmesine geçiyor")
+            fallback = True
         bl = None
         if s.host_mode == "list":
             p = data_dir() / "blacklist.txt"
             p.write_text("\n".join(st.host_list(s)) + "\n", encoding="utf-8")
             bl = str(p)
-        self._spawn(bin_dir() / "goodbyedpi.exe", st.gdpi_args(s, blacklist_path=bl))
+        self._spawn(bin_dir() / "goodbyedpi.exe", st.gdpi_args(s, blacklist_path=bl, doh_fallback=fallback))
         self.active_engine = "gdpi"
         time.sleep(1.2)  # WinDivert sürücüsü yüklenirken hata verirse hemen çıkar
         self._check_alive()
@@ -136,10 +154,7 @@ class Engine:
         sysproxy.apply_pac(url)
         if s.dns != "system" and s.dns_backup is None:
             # Windows'ta DNS portu seçilemez: yerel sunucu (127.0.0.1:53) seçilen yöntemle (DoH / özel port) çözer
-            if self._start_dns(s.dns, 53):
-                v6 = "::1" if len(self.dns.ports) > 1 else None
-                self.store.update(dns_backup={"items": sysdns.apply("127.0.0.1", v6)})
-            else:
+            if not self._system_dns_local(s):
                 log.warning("127.0.0.1:53 kullanımda; DNS doğrudan ayarlanıyor")
                 ip = st.dns_target(s.dns)[0] if s.dns != "doh" else "1.1.1.1"
                 self.store.update(dns_backup={"items": sysdns.apply(ip)})
