@@ -4,10 +4,11 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (QDialog, QHBoxLayout, QLabel, QMainWindow, QPushButton, QStackedWidget, QTableWidget,
                                QTableWidgetItem, QVBoxLayout, QWidget, QProgressBar, QHeaderView, QAbstractItemView)
 
+from .guide import GuidePage
 from .pages import AppsPage, ConnsPage, HomePage, SettingsPage
 from .widgets import app_icon, label
 
-NAV = [("home", "  Kalkan"), ("apps", "  Uygulamalar"), ("conns", "  Bağlantılar"), ("settings", "  Ayarlar")]
+NAV = [("home", "  Kalkan"), ("apps", "  Uygulamalar"), ("conns", "  Bağlantılar"), ("settings", "  Ayarlar"), ("guide", "  Kılavuz")]
 
 
 class MainWindow(QMainWindow):
@@ -35,7 +36,7 @@ class MainWindow(QMainWindow):
         sl.addLayout(logo)
         sl.addSpacing(16)
         self.stack = QStackedWidget()
-        self.pages = {"home": HomePage(ctl), "apps": AppsPage(ctl), "conns": ConnsPage(ctl), "settings": SettingsPage(ctl)}
+        self.pages = {"home": HomePage(ctl), "apps": AppsPage(ctl), "conns": ConnsPage(ctl), "settings": SettingsPage(ctl), "guide": GuidePage(ctl)}
         self.buttons = {}
         for key, text in NAV:
             b = QPushButton(text, objectName="nav")

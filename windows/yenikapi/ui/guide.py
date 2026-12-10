@@ -1,0 +1,109 @@
+"""Uygulama içi kullanma kılavuzu (açılır-kapanır bölümler)."""
+from __future__ import annotations
+
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+
+from .theme import TEAL
+from .widgets import label
+
+GUIDE = [
+    ("ℹ", "YeniKapı nedir?", False, [
+        "İnternet sağlayıcının uyguladığı engellemeleri (DPI) aşarak Discord gibi erişilemeyen sitelere ve uygulamalara ulaşmanı sağlar.",
+        "VPN değildir: trafiğin başka bir ülkeden geçmez, hızın düşmez.",
+    ]),
+    ("🚀", "İlk kullanım (1 dakika)", True, [
+        "Kalkan sayfasındaki büyük düğmeye tıkla.",
+        "\"Strateji taraması\" > Hızlı tarama. Sana en uygun ayar bulunur ve kaydedilir.",
+        "Discord'u veya açılmayan siteyi dene. Hepsi bu kadar.",
+    ]),
+    ("⚙", "GoodbyeDPI mi, ByeDPI mi?", False, [
+        "GoodbyeDPI (önerilen): tüm bilgisayarı kapsar; Discord uygulaması, oyunlar ve tarayıcılar dahil.",
+        "ByeDPI: yalnızca tarayıcılar ve sistem proxy'sini kullanan uygulamalar. GoodbyeDPI antivirüs yüzünden çalışmazsa bunu dene.",
+        "Seçim Ayarlar > Motor'dan yapılır; değişiklik anında uygulanır.",
+    ]),
+    ("🛠", "Bir site hâlâ açılmıyorsa", True, [
+        "Strateji taramasını yeniden çalıştır.",
+        "Çalışmayan ayarı Ayarlar > \"Mevcut stratejiyi yasakla\" ile ele; tarama bir sonrakini dener.",
+        "Ayarlar > DNS'ten başka bir sağlayıcı seç.",
+        "Tarayıcıyı tamamen kapatıp yeniden aç.",
+        "Kaspersky veya ESET kuruluysa GoodbyeDPI'ı engelleyebilir; ByeDPI'a geç ya da antivirüsü değiştir.",
+    ]),
+    ("⚠", "\"Çakışabilecek programlar\" uyarısı", False, [
+        "SplitWire, GoodbyeDPI hizmeti veya zapret aynı anda çalışırsa birbirini bozar.",
+        "Kalkan sayfasındaki \"Durdur\" ile kapat ya da o programları kaldır.",
+    ]),
+    ("🖥", "Arka planda çalışma", False, [
+        "Pencereyi kapatmak uygulamayı kapatmaz; saatin yanındaki simgede çalışmaya devam eder.",
+        "Tamamen kapatmak için simgeye sağ tıkla > Çıkış.",
+        "\"Windows açılınca başlat\" açıksa oturum açtığında kendiliğinden başlar, onay sormaz.",
+        "Kapanırken değiştirdiği proxy/DNS ayarlarını her zaman eski haline getirir.",
+    ]),
+    ("📊", "Veri kullanımı ve bağlantılar", False, [
+        "Uygulamalar: hangi program ne kadar veri kullandı (anlık, saatlik, günlük, haftalık, aylık). Bir satıra tıklayınca grafiği ve bağlandığı adresler görünür.",
+        "Bağlantılar: şu an açık bağlantılar ve son 24 saat; çift tıklayınca adres kopyalanır.",
+        "İstemezsen Ayarlar'dan Veri sayacı ve Uygulama izleme'yi kapat; program daha da hafif çalışır.",
+    ]),
+    ("⬆", "Güncellemeler", False, [
+        "Kurulum sürümü yeni sürümü GitHub'dan kendisi indirir, doğrular ve sessizce kurar.",
+        "Taşınabilir sürümde yeni sürüm bildirilir; indirme sayfası açılır.",
+    ]),
+    ("❓", "Sık sorulanlar", False, [
+        "İnternetim yavaşlar mı? Hayır; trafik doğrudan gider.",
+        "Neden yönetici izni istiyor? GoodbyeDPI sürücüsü ve trafik izleme yönetici yetkisi gerektirir.",
+        "Kaldırırsam ayarlarım bozulur mu? Hayır; kaldırırken proxy/DNS ayarları ve otomatik başlatma temizlenir.",
+        "Verilerim bir yere gönderiliyor mu? Hayır; istatistikler yalnızca bilgisayarında tutulur.",
+    ]),
+]
+
+
+class Section(QFrame):
+    def __init__(self, icon, title, numbered, steps, open_=False):
+        super().__init__()
+        self.setObjectName("card")
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(16, 12, 16, 12)
+        self.head = QPushButton(f"{icon}   {title}")
+        self.head.setCursor(Qt.PointingHandCursor)
+        self.head.setStyleSheet("QPushButton{background:transparent;border:none;text-align:left;font-size:11.5pt;font-weight:600;padding:4px 0;}")
+        self.head.clicked.connect(self.toggle)
+        lay.addWidget(self.head)
+        self.body = QWidget()
+        bl = QVBoxLayout(self.body)
+        bl.setContentsMargins(4, 4, 0, 4)
+        bl.setSpacing(8)
+        for i, t in enumerate(steps, 1):
+            row = QHBoxLayout()
+            n = QLabel(str(i) if numbered else "•")
+            n.setStyleSheet(f"color:{TEAL};font-weight:700;")
+            n.setFixedWidth(20)
+            n.setAlignment(Qt.AlignTop)
+            row.addWidget(n)
+            row.addWidget(label(t, "sub", True), 1)
+            bl.addLayout(row)
+        lay.addWidget(self.body)
+        self.body.setVisible(open_)
+
+    def toggle(self):
+        self.body.setVisible(not self.body.isVisible())
+
+
+class GuidePage(QWidget):
+    def __init__(self, ctl):
+        super().__init__()
+        from .pages import scroll
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        inner = QWidget()
+        root = QVBoxLayout(inner)
+        root.setContentsMargins(28, 24, 28, 24)
+        root.setSpacing(10)
+        root.addWidget(label("Kullanma kılavuzu", "h1"))
+        root.addWidget(label("Başlıklara tıklayarak açıp kapatabilirsin.", "sub"))
+        for i, (ic, t, num, steps) in enumerate(GUIDE):
+            root.addWidget(Section(ic, t, num, steps, open_=(i == 1)))
+        root.addStretch()
+        outer.addWidget(scroll(inner))
+
+    def refresh(self):
+        pass

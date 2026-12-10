@@ -96,7 +96,7 @@ private fun Root(toggle: () -> Unit) {
         }
     }) { pad ->
         NavHost(nav, "home", Modifier.padding(pad)) {
-            composable("home") { HomeScreen(vm, toggle, { nav.navigate("scan") }, { nav.navigate("strategy") }, { nav.navigate("settings") { popUpTo("home"); launchSingleTop = true } }) }
+            composable("home") { HomeScreen(vm, toggle, { nav.navigate("scan") }, { nav.navigate("strategy") }, { nav.navigate("settings") { popUpTo("home"); launchSingleTop = true } }, { nav.navigate("guide") }) }
             composable("apps") { AppsScreen(vm) { nav.navigate("app/$it") } }
             composable("conns") { ConnectionsScreen(vm) { nav.navigate("app/$it") } }
             composable("settings") { SettingsScreen(vm) { nav.navigate(it) } }
@@ -108,6 +108,7 @@ private fun Root(toggle: () -> Unit) {
             composable("hosts") { HostsScreen { nav.popBackStack() } }
             composable("dns") { DnsScreen { nav.popBackStack() } }
             composable("split") { SplitScreen { nav.popBackStack() } }
+            composable("guide") { GuideScreen { nav.popBackStack() } }
         }
     }
     // Sekme gizlenirse o ekrandan çık

@@ -34,7 +34,7 @@ def pump(app, secs=0.3):
 
 def test_pages_and_settings(ctl):
     c, app = ctl
-    for k in ("home", "apps", "conns", "settings"):
+    for k in ("home", "apps", "conns", "settings", "guide"):
         c.window.go(k)
         for _ in range(3):
             c._tick()

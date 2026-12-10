@@ -54,6 +54,7 @@ fun SettingsScreen(vm: MainViewModel, nav: (String) -> Unit) {
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { Text("Ayarlar", fontSize = 24.sp, fontWeight = FontWeight.Bold) }
+        item { YkCard(Modifier.fillMaxWidth()) { SettingRow(Icons.Rounded.MenuBook, "Kullanma kılavuzu", "Kurulum, sorun giderme ve sık sorulanlar", { nav("guide") }) } }
         item { SectionTitle("DPI aşımı") }
         item { YkCard(Modifier.fillMaxWidth()) {
             SettingRow(Icons.Rounded.Tune, "Strateji", Strategies.displayName(s) + " • " + Strategies.desyncArgs(s).ifBlank { "henüz tarama yok, ilk ön ayar kullanılır" }.take(60), { nav("strategy") })

@@ -1,0 +1,118 @@
+package com.virtus.yenikapi.ui
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+private data class GuideSection(val icon: ImageVector, val title: String, val steps: List<String>)
+
+private val guide = listOf(
+    GuideSection(Icons.Rounded.Info, "YeniKapı nedir?", listOf(
+        "İnternet sağlayıcının uyguladığı engellemeleri (DPI) aşarak Discord gibi erişilemeyen sitelere ve uygulamalara ulaşmanı sağlar.",
+        "VPN değildir: trafiğin başka bir ülkeden geçmez, hızın düşmez. Android bu özelliği VPN altyapısıyla çalıştırdığı için durum çubuğunda anahtar simgesi görürsün.",
+    )),
+    GuideSection(Icons.Rounded.RocketLaunch, "İlk kullanım (1 dakika)", listOf(
+        "Kalkan ekranındaki büyük düğmeye dokun.",
+        "Android \"bağlantı isteği\" sorarsa Tamam'a bas. Bu yalnızca bir kez sorulur.",
+        "\"Otomatik bul\" kartına dokunup Hızlı tarama'yı başlat. Sana en uygun ayar bulunur ve kaydedilir.",
+        "Discord'u veya açılmayan siteyi dene. Hepsi bu kadar.",
+    )),
+    GuideSection(Icons.Rounded.Build, "Bir site hâlâ açılmıyorsa", listOf(
+        "Strateji taramasını yeniden çalıştır.",
+        "Çalışmayan ayarı \"Mevcudu yasakla\" ile ele; tarama bir sonrakini dener.",
+        "Ayarlar > DNS'ten başka bir sağlayıcı seç (önerilen: Şifreli DNS).",
+        "Ayarlar > \"QUIC'i engelle\" açık olsun.",
+        "Tarayıcıyı tamamen kapatıp yeniden aç.",
+    )),
+    GuideSection(Icons.Rounded.Apps, "Yalnızca bazı uygulamalar için kullanmak", listOf(
+        "Ayarlar > Bölünmüş tünel.",
+        "\"Yalnızca seçili\": sadece işaretlediğin uygulamalar (ör. Discord, tarayıcı) etkilenir.",
+        "\"Seçili hariç\": işaretlediklerin (ör. bankacılık) hiç etkilenmez.",
+        "Değişiklik ekrandan çıkınca kendiliğinden uygulanır.",
+    )),
+    GuideSection(Icons.Rounded.BatteryChargingFull, "Arka planda kesintisiz çalışma", listOf(
+        "Ana ekrandaki \"Muaf tut\" ile pil optimizasyonunu kapat.",
+        "Ayarlar > Her zaman açık VPN > YeniKapı'yı seç: en sağlam yöntem budur.",
+        "Xiaomi, Huawei, Samsung gibi cihazlarda Ayarlar > Üretici arka plan izni'nden otomatik başlatmaya izin ver.",
+        "YeniKapı yalnızca sen kapattığında durur; telefon yeniden başlasa da kaldığı yerden devam eder.",
+    )),
+    GuideSection(Icons.Rounded.DataUsage, "Veri kullanımı ve bağlantılar", listOf(
+        "Uygulamalar sekmesi: hangi uygulama ne kadar veri kullandı (anlık, saatlik, günlük, haftalık, aylık).",
+        "Bir uygulamaya dokun: grafiğini ve bağlandığı adresleri gör.",
+        "Bağlantılar sekmesi: şu an açık bağlantılar ve son 24 saat. Bir adrese dokunup kopyalayabilir veya listeye ekleyebilirsin.",
+        "İlk seferde \"Kullanım erişimi\" izni istenir.",
+        "İstemezsen Ayarlar'dan Veri sayacı ve Uygulama izleme'yi kapat; uygulama daha da hafif çalışır.",
+    )),
+    GuideSection(Icons.Rounded.Widgets, "Widget ve hızlı ayar", listOf(
+        "Ana ekranda boş bir yere basılı tut > Widget'lar > YeniKapı.",
+        "Küçük widget: tek dokunuşla aç/kapat. Geniş widget: durum ve bugünkü kullanım.",
+        "Bildirim panelini aşağı çek > kalem simgesi > YeniKapı kutucuğunu ekle.",
+    )),
+    GuideSection(Icons.Rounded.SystemUpdate, "Güncellemeler", listOf(
+        "YeniKapı yeni sürümü GitHub'dan kendisi denetler ve doğrulayarak kurar.",
+        "İlk güncellemede \"Bilinmeyen uygulamaları yükleme\" izni istenir.",
+        "Ayarlar > Güncelleme'den elle de denetleyebilirsin.",
+    )),
+    GuideSection(Icons.Rounded.HelpOutline, "Sık sorulanlar", listOf(
+        "İnternetim yavaşlar mı? Hayır; trafik doğrudan gider.",
+        "Başka bir VPN ile birlikte çalışır mı? Hayır; Android aynı anda tek VPN'e izin verir. Diğeri açılınca YeniKapı durur ve haber verir.",
+        "Pil tüketir mi? Çok az; trafik yokken hiçbir bileşen çalışmaz.",
+        "Verilerim bir yere gönderiliyor mu? Hayır; istatistikler yalnızca telefonunda tutulur.",
+    )),
+)
+
+@Composable
+fun GuideScreen(back: () -> Unit) {
+    var open by rememberSaveable { mutableIntStateOf(1) }
+    Column(Modifier.fillMaxSize()) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)) {
+            IconButton(back) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Geri") }
+            Text("Kullanma kılavuzu", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        }
+        LazyColumn(contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            itemsIndexed(guide) { i, g ->
+                val expanded = open == i
+                val rot by animateFloatAsState(if (expanded) 180f else 0f, label = "r")
+                Surface({ open = if (expanded) -1 else i }, Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
+                    color = MaterialTheme.colorScheme.surfaceContainer) {
+                    Column(Modifier.padding(16.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Surface(shape = MaterialTheme.shapes.medium, color = Teal.copy(alpha = 0.14f)) {
+                                Icon(g.icon, null, Modifier.padding(8.dp).size(22.dp), tint = Teal)
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Text(g.title, Modifier.weight(1f), fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                            Icon(Icons.Rounded.ExpandMore, null, Modifier.rotate(rot))
+                        }
+                        AnimatedVisibility(expanded) {
+                            Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                val numbered = g.steps.size > 2 && i in 1..7
+                                g.steps.forEachIndexed { n, t ->
+                                    Row {
+                                        Text(if (numbered) "${n + 1}" else "•", Modifier.width(22.dp), color = Teal, fontWeight = FontWeight.Bold)
+                                        Text(t, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, lineHeight = 20.sp)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

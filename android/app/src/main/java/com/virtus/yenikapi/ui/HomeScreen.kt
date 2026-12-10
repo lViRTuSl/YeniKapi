@@ -38,7 +38,7 @@ import com.virtus.yenikapi.core.*
 import com.virtus.yenikapi.update.Updater
 
 @Composable
-fun HomeScreen(vm: MainViewModel, onToggle: () -> Unit, openScan: () -> Unit, openStrategy: () -> Unit, openSettings: () -> Unit) {
+fun HomeScreen(vm: MainViewModel, onToggle: () -> Unit, openScan: () -> Unit, openStrategy: () -> Unit, openSettings: () -> Unit, openGuide: () -> Unit) {
     val ctx = LocalContext.current
     val status by Engine.status.collectAsStateWithLifecycle()
     val speed by Engine.speed.collectAsStateWithLifecycle()
@@ -60,6 +60,7 @@ fun HomeScreen(vm: MainViewModel, onToggle: () -> Unit, openScan: () -> Unit, op
                 Text("YeniKapı", fontSize = 26.sp, fontWeight = FontWeight.Bold)
                 Text("DPI aşımı • root gerektirmez", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
             }
+            IconButton(openGuide) { Icon(Icons.Rounded.HelpOutline, "Kullanma kılavuzu", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
             Pill(when (status) { is EngineStatus.Running -> "Korumalı"; EngineStatus.Starting -> "Bağlanıyor"; is EngineStatus.Error -> "Hata"; else -> "Kapalı" },
                 when (status) { is EngineStatus.Running -> Teal; is EngineStatus.Error -> Rose; EngineStatus.Starting -> Amber; else -> MaterialTheme.colorScheme.onSurfaceVariant })
         }
