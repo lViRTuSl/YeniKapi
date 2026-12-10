@@ -61,6 +61,7 @@ def test_engine_error_is_shown(ctl, tmp_path, monkeypatch):
     c, app = ctl
     import yenikapi.engine as eng
     monkeypatch.setattr(eng, "bin_dir", lambda: tmp_path / "yok")  # ikililer yokmuş gibi
+    c.store.update(dns="system")  # test makinesinin DNS ayarına dokunma
     c.toggle()
     for _ in range(40):
         pump(app, 0.05)
