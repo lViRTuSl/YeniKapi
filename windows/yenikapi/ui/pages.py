@@ -188,6 +188,8 @@ class AppsPage(QWidget):
         self.table.setHorizontalHeaderLabels(["Uygulama", "Toplam", "↓ İndirme", "↑ Yükleme"])
         self._setup(self.table)
         self.table.itemSelectionChanged.connect(self._sel)
+        self.table.setContextMenuPolicy(Qt.CustomContextMenu)
+        self.table.customContextMenuRequested.connect(self._menu)
         body.addWidget(self.table, 3)
         self.detail = QWidget()
         d = QVBoxLayout(self.detail)
@@ -219,6 +221,15 @@ class AppsPage(QWidget):
     def set_period(self, p):
         self.period = p
         self.refresh()
+
+    def _menu(self, pos):
+        it = self.table.itemAt(pos)
+        if not it:
+            return
+        app = self.table.item(it.row(), 0).data(Qt.UserRole)
+        mon = self.ctl.netmon
+        path = (mon.paths.get(app) if mon else "") or self.ctl.stats.path_of(app)
+        self.ctl.firewall.app_menu(self.table, pos, app, path)
 
     def _sel(self):
         rows = self.table.selectedItems()
@@ -319,13 +330,26 @@ class ConnsPage(QWidget):
         self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeToContents)
         self.table.horizontalHeader().setSectionResizeMode(1, QHeaderView.Stretch)
         self.table.cellDoubleClicked.connect(self._copy)
+        self.table.setContextMenuPolicy(Qt.CustomContextMenu)
+        self.table.customContextMenuRequested.connect(self._menu)
         root.addWidget(self.table, 1)
-        self.note = label("Çift tık: uç noktayı panoya kopyala", "sub")
+        self.note = label("Çift tık: uç noktayı panoya kopyala • Sağ tık: engelle", "sub")
         root.addWidget(self.note)
 
     def _mode(self, m):
         self.mode = m
         self.refresh()
+
+    def _menu(self, pos):
+        it = self.table.itemAt(pos)
+        if not it:
+            return
+        r = it.row()
+        app = self.table.item(r, 0).text()
+        host = self.table.item(r, 1).text()
+        mon = self.ctl.netmon
+        path = (mon.paths.get(app) if mon else "") or self.ctl.stats.path_of(app)
+        self.ctl.firewall.conn_menu(self.table, pos, app, path, host)
 
     def _copy(self, r, c):
         from PySide6.QtGui import QGuiApplication

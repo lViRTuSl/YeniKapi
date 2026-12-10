@@ -126,6 +126,8 @@ fun AppDetailScreen(vm: MainViewModel, uid: Int, back: () -> Unit) {
     val live by Engine.appSpeeds.collectAsStateWithLifecycle()
     val since = remember(period) { System.currentTimeMillis() - when (period) { Period.LIVE, Period.HOUR -> 3_600_000L; Period.DAY -> 86_400_000L; Period.WEEK -> 7 * 86_400_000L; Period.MONTH -> 31 * 86_400_000L } }
     val hosts by vm.dao.hostsForUid(uid, since).collectAsStateWithLifecycle(emptyList())
+    var blockTarget by remember { mutableStateOf<String?>(null) }
+    blockTarget?.let { t -> BlockDialog(t, m.pkg, m.label) { blockTarget = null } }
     LaunchedEffect(period, s.usageStats) { if (s.usageStats) { bins = vm.timeline(period, uid); tot = vm.appTotal(period, uid) } }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -150,6 +152,7 @@ fun AppDetailScreen(vm: MainViewModel, uid: Int, back: () -> Unit) {
                 BarChart(bins)
             }
         }
+        if (m.pkg != null && uid >= 10000) item { FirewallCard(m.pkg) }
         if (m.pkg != null) item {
             val inList = m.pkg in s.apps
             YkCard(Modifier.fillMaxWidth()) {
@@ -164,7 +167,7 @@ fun AppDetailScreen(vm: MainViewModel, uid: Int, back: () -> Unit) {
         }
         item { SectionTitle("Bağlandığı uç noktalar (${hosts.size})") }
         if (hosts.isEmpty()) item { Text(if (s.monitor) "Kayıt yok. Uç noktalar motor açıkken kaydedilir (dakikada bir)." else "Uygulama izleme kapalı; Ayarlar'dan açabilirsin.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        items(hosts) { h -> EndpointRow(h.host, h.ip, h.port, h.proto, h.rx, h.tx, "${h.conns} bağlantı") }
+        items(hosts) { h -> EndpointRow(h.host, h.ip, h.port, h.proto, h.rx, h.tx, "${h.conns} bağlantı") { blockTarget = h.host ?: h.ip } }
     }
 }
 
@@ -182,4 +185,30 @@ fun EndpointRow(host: String?, ip: String, port: Int, proto: Int, rx: Long, tx: 
             }
         }
     }
+}
+
+/** Bir adresi bu uygulama ya da tüm uygulamalar için engelleme penceresi. */
+@Composable
+fun BlockDialog(target: String, pkg: String?, label: String, dismiss: () -> Unit) {
+    val base = if (target.any { it.isLetter() } && !target.contains(':')) Fmt.baseDomain(target) else target
+    var whole by remember { mutableStateOf(base != target) }
+    val t = if (whole) base else target
+    AlertDialog(dismiss,
+        confirmButton = {
+            Column(horizontalAlignment = Alignment.End) {
+                if (pkg != null) TextButton({ fwAddHost(pkg, t); dismiss() }) { Text("Yalnızca $label için engelle", maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                TextButton({ fwAddHost(null, t); dismiss() }) { Text("Tüm uygulamalar için engelle") }
+                TextButton(dismiss) { Text("Vazgeç") }
+            }
+        },
+        title = { Text("Adresi engelle") },
+        text = {
+            Column {
+                Text(t, fontWeight = FontWeight.SemiBold)
+                if (base != target) Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(whole, { whole = it }); Text("Tüm alan adını engelle ($base)", fontSize = 13.sp)
+                }
+                Text("Bağlantı hemen kesilir; kuralı Duvar sekmesinden kaldırabilirsin.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        })
 }

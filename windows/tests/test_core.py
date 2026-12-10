@@ -107,3 +107,10 @@ def test_netmon_aggregation(tmp_path, monkeypatch):
     assert flows[0][2] == "162.159.1.1" and flows[0][3] == 443
     m.flush(force=True)
     assert m.stats.summary(0, time.time() + 10)[0][2:] == (5000, 1000)
+
+
+def test_firewall_resolve_and_quote():
+    from yenikapi import firewall
+    assert firewall.resolve("1.2.3.4") == ["1.2.3.4"]
+    assert firewall.resolve("10.0.0.0/8") == ["10.0.0.0/8"]
+    assert firewall._q("a'b") == "'a''b'"

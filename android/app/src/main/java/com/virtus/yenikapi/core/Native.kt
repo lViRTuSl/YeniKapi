@@ -28,8 +28,20 @@ object Relay {
     const val F_DOH = 1
     const val F_QUIC = 2
     const val F_TRACK = 4
+    const val F_FW = 8
     const val REC_SIZE = 184
     init { ByeDpi.isRunning } // libyenikapi yüklensin
+
+    @Volatile var cm: android.net.ConnectivityManager? = null
+
+    /** C aktarım katmanı her yeni bağlantıda çağırır (yalnızca kendi iş parçacığından). */
+    @JvmStatic
+    fun uidOf(proto: Int, lip: ByteArray, lport: Int, rip: ByteArray, rport: Int): Int = try {
+        cm?.getConnectionOwnerUid(proto, java.net.InetSocketAddress(java.net.InetAddress.getByAddress(lip), lport),
+            java.net.InetSocketAddress(java.net.InetAddress.getByAddress(rip), rport)) ?: -2
+    } catch (e: Exception) { -1 }
+
+    external fun nativeSetRules(blockedUids: IntArray, ruleUids: IntArray, targets: Array<String>)
     /** [hevFd, javaSideFd] */
     external fun nativeStart(tunFd: Int, flags: Int): IntArray?
     external fun nativeStop()

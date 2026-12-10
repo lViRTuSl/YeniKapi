@@ -39,6 +39,12 @@ GUIDE = [
         "\"Windows açılınca başlat\" açıksa oturum açtığında kendiliğinden başlar, onay sormaz.",
         "Kapanırken değiştirdiği proxy/DNS ayarlarını her zaman eski haline getirir.",
     ]),
+    ("🛡", "Güvenlik duvarı", True, [
+        "Güvenlik duvarı sayfası > \"Uygulama engelle…\" ile bir programın internetini tamamen kes.",
+        "\"Adres engelle…\" ile bir siteyi ya da IP'yi tüm programlar için engelle.",
+        "Bağlantılar sayfasında bir satıra sağ tıkla: adresi herkes için ya da yalnızca o program için engelle.",
+        "Kurallar Windows Güvenlik Duvarı'na eklenir ve YeniKapı kapalıyken de geçerlidir. Kaldırmak için listedeki \"Kaldır\"a bas.",
+    ]),
     ("📊", "Veri kullanımı ve bağlantılar", False, [
         "Uygulamalar: hangi program ne kadar veri kullandı (anlık, saatlik, günlük, haftalık, aylık). Bir satıra tıklayınca grafiği ve bağlandığı adresler görünür.",
         "Bağlantılar: şu an açık bağlantılar ve son 24 saat; çift tıklayınca adres kopyalanır.",

@@ -62,8 +62,11 @@ class VpnEngineService : VpnService() {
             Prefs.flow.drop(1).debounce(700).collect { s ->
                 if (!Engine.isRunning || Engine.scanning) return@collect
                 if (s.tunKey != appliedTunKey) lock.withLock { stopLocked(); startLocked() }
-                else if (Strategies.buildArgs(s) != appliedArgs) lock.withLock { swapProxy(s) }
-                else postNotification()
+                else {
+                    if (Strategies.buildArgs(s) != appliedArgs) lock.withLock { swapProxy(s) }
+                    applyFirewall(s)   // kural değişiklikleri bağlantı kopmadan anında uygulanır
+                    postNotification()
+                }
             }
         }
         scope.launch { Prefs.flow.map { it.liveNotif }.distinctUntilChanged().collect { updateNotifLoop() } }
@@ -128,10 +131,10 @@ class VpnEngineService : VpnService() {
             b.setMetered(false)
             when (s.splitMode) {
                 SplitMode.ONLY -> {
-                    val ok = s.apps.count { runCatching { b.addAllowedApplication(it) }.isSuccess }
+                    val ok = (s.apps + s.fwPkgs).count { runCatching { b.addAllowedApplication(it) }.isSuccess }
                     if (ok == 0) error("Seçili uygulamalardan hiçbiri yüklü değil.")
                 }
-                SplitMode.EXCEPT -> { s.apps.forEach { runCatching { b.addDisallowedApplication(it) } }; b.addDisallowedApplication(packageName) }
+                SplitMode.EXCEPT -> { (s.apps - s.fwPkgs).forEach { runCatching { b.addDisallowedApplication(it) } }; b.addDisallowedApplication(packageName) }
                 SplitMode.ALL -> b.addDisallowedApplication(packageName)
             }
             b.setConfigureIntent(PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
@@ -139,13 +142,17 @@ class VpnEngineService : VpnService() {
             tun = t
 
             // Hızlı yol: DoH/QUIC/izleme yoksa aktarım katmanı kurulmaz, TUN doğrudan tun2socks'a verilir.
-            val flags = (if (dohChain != null) Relay.F_DOH else 0) or (if (s.blockQuic) Relay.F_QUIC else 0) or (if (s.monitor) Relay.F_TRACK else 0)
+            val flags = (if (dohChain != null) Relay.F_DOH else 0) or (if (s.blockQuic) Relay.F_QUIC else 0) or
+                (if (s.monitor) Relay.F_TRACK else 0) or (if (s.fwActive) Relay.F_FW else 0)
+            Relay.cm = getSystemService(ConnectivityManager::class.java)
             val hevFd: Int
             if (flags != 0) {
                 val fds = Relay.nativeStart(t.fd, flags) ?: error("Aktarım katmanı başlatılamadı.")
                 relayOn = true
                 hevFd = fds[0]
                 monitor = Monitor(this, ParcelFileDescriptor.adoptFd(fds[1]), dohChain?.let { Doh(it, true) }, s.monitor).also { it.start() }
+                watchNetwork()
+                applyFirewall(s)
             } else hevFd = t.fd
 
             val cfg = File(filesDir, "hev.yml")
@@ -199,6 +206,7 @@ class VpnEngineService : VpnService() {
     private suspend fun stopLocked() {
         notifJob?.cancel(); notifJob = null
         runCatching { TProxyService.TProxyStopService() }
+        unwatchNetwork()
         if (relayOn) { runCatching { Relay.nativeStop() }; relayOn = false }
         monitor?.stop(); monitor = null
         runCatching { tun?.close() }; tun = null
@@ -207,6 +215,50 @@ class VpnEngineService : VpnService() {
         if (Engine.status.value !is EngineStatus.Error) Engine.status.value = EngineStatus.Idle
         Engine.appSession.value = emptyMap()
         Widgets.refresh(this)
+    }
+
+    // ---- Güvenlik duvarı ----
+    private var netCb: ConnectivityManager.NetworkCallback? = null
+
+    private fun watchNetwork() {
+        if (netCb != null) return
+        val cm = getSystemService(ConnectivityManager::class.java)
+        val cb = object : ConnectivityManager.NetworkCallback() {
+            override fun onCapabilitiesChanged(n: android.net.Network, c: android.net.NetworkCapabilities) {
+                val t = when {
+                    c.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) || c.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET) -> 1
+                    c.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR) -> 2
+                    else -> 0
+                }
+                if (t != Engine.network.value) { Engine.network.value = t; applyFirewall(Prefs.value) }
+            }
+            override fun onLost(n: android.net.Network) { Engine.network.value = 0 }
+        }
+        // Kendi uygulamamız VPN dışında olduğu için varsayılan ağ = gerçek (alttaki) ağ
+        runCatching { cm.registerDefaultNetworkCallback(cb); netCb = cb }
+    }
+
+    private fun unwatchNetwork() {
+        netCb?.let { runCatching { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(it) } }
+        netCb = null
+    }
+
+    @Synchronized
+    private fun applyFirewall(s: Settings) {
+        if (!relayOn) return
+        val pm = packageManager
+        fun uid(pkg: String) = if (pkg == "*") -1 else runCatching { pm.getApplicationInfo(pkg, 0).uid }.getOrNull()
+        val net = Engine.network.value
+        val blocked = if (!s.fwEnabled) IntArray(0) else s.fwApps.mapNotNull { (pkg, bits) ->
+            val hit = when (net) { 1 -> bits and 1 != 0; 2 -> bits and 2 != 0; else -> bits != 0 }
+            if (hit) uid(pkg) else null
+        }.distinct().toIntArray()
+        val hosts = if (!s.fwEnabled) emptyList() else s.fwHosts.mapNotNull { e ->
+            val u = uid(e.substringBefore('|')) ?: return@mapNotNull null
+            u to e.substringAfter('|').trim().lowercase()
+        }.filter { it.second.isNotEmpty() }
+        runCatching { Relay.nativeSetRules(blocked, hosts.map { it.first }.toIntArray(), hosts.map { it.second }.toTypedArray()) }
+            .onFailure { Log.e(TAG, "fw", it) }
     }
 
     private fun portOpen() = runCatching { java.net.Socket().use { it.connect(java.net.InetSocketAddress("127.0.0.1", Strategies.PORT), 150) } }.isSuccess

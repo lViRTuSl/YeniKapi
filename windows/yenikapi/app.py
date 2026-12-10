@@ -51,6 +51,8 @@ class Controller(QObject):
         self._busy = False
 
         app.setStyleSheet(qss(self.store.s.theme))
+        from .ui.firewall_page import Firewall
+        self.firewall = Firewall(self)
         self.window = MainWindow(self)
         self.window.apply_visibility(self.store.s)
         self.tray = QSystemTrayIcon(app_icon(64, on=False), self)

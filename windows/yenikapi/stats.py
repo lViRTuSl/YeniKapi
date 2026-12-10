@@ -110,6 +110,11 @@ class Stats:
             return self.db.execute("SELECT app, host, ip, port, proto, rx, tx, last FROM endpoint WHERE last>=? "
                                    "ORDER BY last DESC LIMIT 1000", (since,)).fetchall()
 
+    def path_of(self, app: str) -> str:
+        with self.lock:
+            r = self.db.execute("SELECT path FROM app_bucket WHERE app=? AND path!='' ORDER BY b DESC LIMIT 1", (app,)).fetchone()
+        return r[0] if r else ""
+
     def purge(self):
         now = time.time()
         with self.lock, self.db:

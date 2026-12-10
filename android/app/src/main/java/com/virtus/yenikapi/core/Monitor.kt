@@ -126,8 +126,10 @@ class Monitor(private val ctx: Context, private val side: ParcelFileDescriptor, 
                     bb.getShort(o + 44).toInt() and 0xFFFF, bb.getShort(o + 46).toInt() and 0xFFFF,
                     bb.get(o + 40).toInt() and 0xFF, bb.getLong(o + 24))
                 infos[key] = info
-                val inf = info
-                uidExec.execute { inf.uid = runCatching { cm.getConnectionOwnerUid(inf.proto, InetSocketAddress(inf.lip, inf.lport), InetSocketAddress(inf.rip, inf.rport)) }.getOrDefault(-1) }
+                val cu = bb.getInt(o + 176)   // C katmanının çözdüğü UID
+                if (cu != -2) info.uid = cu
+                else { val inf = info
+                    uidExec.execute { inf.uid = runCatching { cm.getConnectionOwnerUid(inf.proto, InetSocketAddress(inf.lip, inf.lport), InetSocketAddress(inf.rip, inf.rport)) }.getOrDefault(-1) } }
             }
             info.rx = bb.getLong(o + 8); info.tx = bb.getLong(o + 16); info.last = bb.getLong(o + 32)
             if (info.sni == null && bb.get(o + 80).toInt() != 0) {
@@ -141,7 +143,7 @@ class Monitor(private val ctx: Context, private val side: ParcelFileDescriptor, 
                 val t = session[info.uid] ?: Speed(); session[info.uid] = Speed(t.down + drx, t.up + dtx)
             }
             if (bb.get(o + 42).toInt() != 0) dead += key
-            else liveList?.add(LiveFlow(key, info.uid, info.proto, info.ip, info.rport, info.sni ?: dnsMap[info.ip], info.rx, info.tx, info.first, info.last, (drx + dtx) / secs))
+            else liveList?.add(LiveFlow(key, info.uid, info.proto, info.ip, info.rport, info.sni ?: dnsMap[info.ip], info.rx, info.tx, info.first, info.last, (drx + dtx) / secs, bb.get(o + 43).toInt() != 0))
         }
         Engine.appSession.value = session
         Engine.appSpeeds.value = if (live) speeds else emptyMap()

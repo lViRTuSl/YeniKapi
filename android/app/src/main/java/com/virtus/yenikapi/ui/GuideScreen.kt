@@ -45,6 +45,12 @@ private val guide = listOf(
         "\"Seçili hariç\": işaretlediklerin (ör. bankacılık) hiç etkilenmez.",
         "Değişiklik ekrandan çıkınca kendiliğinden uygulanır.",
     )),
+    GuideSection(Icons.Rounded.Security, "Güvenlik duvarı (internet erişimi)", listOf(
+        "Duvar sekmesini aç. Her uygulamanın yanında Wi‑Fi ve mobil simgesi var: yeşil = izinli, kırmızı = engelli.",
+        "Simgeye dokunarak o ağda uygulamanın internetini kes veya aç. Ağ değişince kurallar kendiliğinden uygulanır.",
+        "Belirli bir adresi engellemek için Bağlantılar'da adrese dokun > Engelle: yalnızca o uygulama ya da tüm uygulamalar için.",
+        "Kurallar YeniKapı açıkken çalışır; engellenen bağlantı anında kesilir.",
+    )),
     GuideSection(Icons.Rounded.BatteryChargingFull, "Arka planda kesintisiz çalışma", listOf(
         "Ana ekrandaki \"Muaf tut\" ile pil optimizasyonunu kapat.",
         "Ayarlar > Her zaman açık VPN > YeniKapı'yı seç: en sağlam yöntem budur.",
@@ -101,7 +107,7 @@ fun GuideScreen(back: () -> Unit) {
                         }
                         AnimatedVisibility(expanded) {
                             Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                val numbered = g.steps.size > 2 && i in 1..7
+                                val numbered = g.steps.size > 2 && i in 1..8
                                 g.steps.forEachIndexed { n, t ->
                                     Row {
                                         Text(if (numbered) "${n + 1}" else "•", Modifier.width(22.dp), color = Teal, fontWeight = FontWeight.Bold)

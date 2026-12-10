@@ -26,6 +26,8 @@ def main():
         from .engine import cleanup_system
         cleanup_system(Store())
         autostart.disable()
+        from . import firewall
+        firewall.remove_all()
         import psutil
         from .paths import bin_dir
         own = str(bin_dir()).lower()

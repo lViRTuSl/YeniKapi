@@ -18,7 +18,7 @@ data class Speed(val down: Long = 0, val up: Long = 0) // bayt/sn
 
 data class LiveFlow(
     val key: Long, val uid: Int, val proto: Int, val remoteIp: String, val remotePort: Int,
-    val host: String?, val rx: Long, val tx: Long, val first: Long, val last: Long, val speed: Long,
+    val host: String?, val rx: Long, val tx: Long, val first: Long, val last: Long, val speed: Long, val blocked: Boolean = false,
 )
 
 /** Uygulama genelinde paylaşılan durum. Ölçümler yalnızca birisi dinlerken çalışır (pil dostu). */
@@ -30,6 +30,8 @@ object Engine {
     val appSession = MutableStateFlow<Map<Int, Speed>>(emptyMap())
     val flows = MutableStateFlow<List<LiveFlow>>(emptyList())
     @Volatile var scanning = false
+    /** Şu anki ağ: 1 Wi‑Fi/kablolu, 2 mobil, 0 bilinmiyor */
+    val network = MutableStateFlow(0)
 
     val isRunning get() = status.value is EngineStatus.Running
     val isActive get() = status.value is EngineStatus.Running || status.value is EngineStatus.Starting

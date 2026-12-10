@@ -6,6 +6,21 @@ static jintArray NewIntArray(JNIEnv*e,jsize n){return (jintArray)ia;}
 static void SetIntArrayRegion(JNIEnv*e,jintArray a,jsize s,jsize l,const jint*b){memcpy(ia,b,l*4);}
 static void* GDBA(JNIEnv*e,jobject b){return b;}
 static jlong GDBC(JNIEnv*e,jobject b){return 2048*REC_SIZE;}
+typedef struct { int n; int *v; } FakeInts;
+typedef struct { int n; const char **v; } FakeStrs;
+static jint GetJavaVM(JNIEnv*e,JavaVM**vm){return -1;}
+static jclass GetObjectClass(JNIEnv*e,jobject o){return NULL;}
+static jobject NewGlobalRef(JNIEnv*e,jobject o){return o;}
+static jmethodID GetStaticMethodID(JNIEnv*e,jclass c,const char*n,const char*s){return NULL;}
+static void ExceptionClear(JNIEnv*e){}
+static jsize GetArrayLength(JNIEnv*e,jarray a){return ((FakeInts*)a)->n;}
+static void GetIntArrayRegion(JNIEnv*e,jintArray a,jsize s,jsize l,jint*b){memcpy(b,((FakeInts*)a)->v+s,l*4);}
+static jint* GetIntArrayElements(JNIEnv*e,jintArray a,jboolean*c){return (jint*)((FakeInts*)a)->v;}
+static void ReleaseIntArrayElements(JNIEnv*e,jintArray a,jint*p,jint m){}
+static jobject GetObjectArrayElement(JNIEnv*e,jobjectArray a,jsize i){return (jobject)((FakeStrs*)a)->v[i];}
+static const char* GetStringUTFChars(JNIEnv*e,jstring s,jboolean*c){return (const char*)s;}
+static void ReleaseStringUTFChars(JNIEnv*e,jstring s,const char*c){}
+static void DeleteLocalRef(JNIEnv*e,jobject o){}
 static uint16_t csum(uint8_t*b,int n){uint32_t s=0;for(int i=0;i+1<n;i+=2)s+=(b[i]<<8)|b[i+1];while(s>>16)s=(s&0xffff)+(s>>16);return ~s;}
 static int mk4(uint8_t*p,int proto,const char*src,const char*dst,int sp,int dp,const uint8_t*pay,int pl,int flags){
   memset(p,0,60); p[0]=0x45; int l4=20; int hl= proto==6?20:8; int tot=20+hl+pl; p[2]=tot>>8;p[3]=tot; p[8]=64;p[9]=proto;
@@ -15,6 +30,9 @@ static int mk4(uint8_t*p,int proto,const char*src,const char*dst,int sp,int dp,c
   memcpy(p+l4+hl,pay,pl); return tot;}
 int main(){ setvbuf(stdout,0,_IONBF,0);
   struct JNINativeInterface_ fn={0}; fn.NewIntArray=NewIntArray; fn.SetIntArrayRegion=SetIntArrayRegion; fn.GetDirectBufferAddress=GDBA; fn.GetDirectBufferCapacity=GDBC;
+  fn.GetJavaVM=GetJavaVM; fn.GetObjectClass=GetObjectClass; fn.NewGlobalRef=NewGlobalRef; fn.GetStaticMethodID=GetStaticMethodID; fn.ExceptionClear=ExceptionClear;
+  fn.GetArrayLength=GetArrayLength; fn.GetIntArrayRegion=GetIntArrayRegion; fn.GetIntArrayElements=GetIntArrayElements; fn.ReleaseIntArrayElements=ReleaseIntArrayElements;
+  fn.GetObjectArrayElement=GetObjectArrayElement; fn.GetStringUTFChars=GetStringUTFChars; fn.ReleaseStringUTFChars=ReleaseStringUTFChars; fn.DeleteLocalRef=DeleteLocalRef;
   const struct JNINativeInterface_*fp=&fn; JNIEnv*env=(JNIEnv*)&fp;
   int t[2]; socketpair(AF_UNIX,SOCK_DGRAM,0,t); /* t[0]=relay tun, t[1]=apps side */
 jintArray r=Java_com_virtus_yenikapi_core_Relay_nativeStart(env,0,t[0],7);
@@ -55,7 +73,29 @@ jintArray r=Java_com_virtus_yenikapi_core_Relay_nativeStart(env,0,t[0],7);
   /* 9) stop wakes java reader */
   Java_com_virtus_yenikapi_core_Relay_nativeStop(env,0);
   fcntl(side,F_SETFL,0); n=read(side,q,sizeof q); printf("stop -> java side read returns %d %s\n",n,n<=0?"OK":"FAIL");
-  /* 10) restart works */
+  /* 10) guvenlik duvari: IP kurali -> SYN engellenir, uygulamaya gecerli RST doner; alan adi kurali -> SNI ile RST */
+  { int t3[2]; socketpair(AF_UNIX,SOCK_DGRAM,0,t3); Java_com_virtus_yenikapi_core_Relay_nativeStart(env,0,t3[0],4|8);
+    int hv=ia[0]; fcntl(hv,F_SETFL,O_NONBLOCK); fcntl(t3[1],F_SETFL,O_NONBLOCK);
+    int u[2]={-1,-1}; const char* tg[2]={"9.9.9.9","discord.com"}; FakeInts fu={2,u}; FakeStrs fs={2,tg}; FakeInts fb={0,u};
+    Java_com_virtus_yenikapi_core_Relay_nativeSetRules(env,0,(jintArray)&fb,(jintArray)&fu,(jobjectArray)&fs);
+    n=mk4(p,6,"10.10.10.10","9.9.9.9",41000,443,0,0,0x02); /* SYN */ p[24]=0;p[25]=0;p[26]=0x10;p[27]=0; write(t3[1],p,n); usleep(80000);
+    int tohev=read(hv,q,sizeof q); int r=read(t3[1],q,sizeof q);
+    int rstok = r==40 && (q[33]&0x14)==0x14 && q[20]==443>>8 && q[21]==(443&255) && ((q[22]<<8)|q[23])==41000 && csum(q,20)==0
+      && ((q[28]<<24)|(q[29]<<16)|(q[30]<<8)|q[31])==0x1001;
+    uint32_t ps=6+20; for(int i=12;i<20;i+=2) ps+=(q[i]<<8)|q[i+1]; uint32_t sm=ps; for(int i=20;i<40;i+=2) sm+=(q[i]<<8)|q[i+1]; while(sm>>16) sm=(sm&0xffff)+(sm>>16);
+    printf("fw ip: hev'e gitmedi=%s rst=%s tcpcsum=%s %s\n", tohev<0?"evet":"HAYIR", rstok?"evet":"HAYIR", sm==0xffff?"evet":"HAYIR", (tohev<0&&rstok&&sm==0xffff)?"OK":"FAIL");
+    n=mk4(p,6,"10.10.10.10","162.159.128.233",41001,443,ch,o,0x18); write(t3[1],p,n); usleep(80000);
+    tohev=read(hv,q,sizeof q); r=read(t3[1],q,sizeof q);
+    printf("fw alan adi (SNI): %s\n", (tohev<0 && r==40 && (q[33]&0x04))?"OK":"FAIL");
+    n=mk4(p,6,"10.10.10.10","1.1.1.1",41002,443,(uint8_t*)"x",1,0x18); write(t3[1],p,n); usleep(50000);
+    printf("fw izinli trafik gecer: %s\n", read(hv,q,sizeof q)>0?"OK":"FAIL");
+    c=Java_com_virtus_yenikapi_core_Relay_nativeSnapshot(env,0,(jobject)snap); int nb=0; for(int i=0;i<c;i++) nb+=snap[i*REC_SIZE+43];
+    printf("fw snapshot engelli=%d %s\n", nb, nb==2?"OK":"FAIL");
+    FakeInts f0={0,u}; Java_com_virtus_yenikapi_core_Relay_nativeSetRules(env,0,(jintArray)&f0,(jintArray)&f0,(jobjectArray)&fs);
+    n=mk4(p,6,"10.10.10.10","9.9.9.9",41000,443,(uint8_t*)"y",1,0x18); write(t3[1],p,n); usleep(50000);
+    printf("fw kural kaldirilinca akis acilir: %s\n", read(hv,q,sizeof q)>0?"OK":"FAIL");
+    Java_com_virtus_yenikapi_core_Relay_nativeStop(env,0); }
+  /* 11) restart works */
   int t2[2]; socketpair(AF_UNIX,SOCK_DGRAM,0,t2); r=Java_com_virtus_yenikapi_core_Relay_nativeStart(env,0,t2[0],2); printf("restart (no track) %s\n", r?"OK":"FAIL");
   Java_com_virtus_yenikapi_core_Relay_nativeStop(env,0);
   return 0;}

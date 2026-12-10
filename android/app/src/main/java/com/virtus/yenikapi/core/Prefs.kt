@@ -30,10 +30,16 @@ data class Settings(
     val wantRunning: Boolean = false, // kullanıcı açtıysa sistem kapatsa da yeniden başlatılır
     val theme: Int = 0,
     val autoUpdate: Boolean = true,
+    val fwEnabled: Boolean = true,
+    val fwApps: Map<String, Int> = emptyMap(),   // paket -> bit 1: Wi‑Fi engelli, bit 2: mobil engelli
+    val fwHosts: Set<String> = emptySet(),       // "paket|hedef" ya da "*|hedef" (hedef: alan adı veya IP)
     val lastUpdateCheck: Long = 0,
 ) {
     /** Değişince TUN yeniden kurulmalı. */
-    val tunKey get() = listOf(splitMode, apps, dns, dohUrl, blockQuic, ipv6Mode, monitor, bypassLan)
+    val fwActive get() = fwEnabled && (fwApps.values.any { it != 0 } || fwHosts.isNotEmpty())
+    /** Bölünmüş tünelde kuralı olan uygulamalar da tünele alınır (engellenebilmeleri için). */
+    val fwPkgs get() = if (fwEnabled) fwApps.filterValues { it != 0 }.keys + fwHosts.map { it.substringBefore('|') }.filter { it != "*" } else emptySet()
+    val tunKey get() = listOf(splitMode, apps, dns, dohUrl, blockQuic, ipv6Mode, monitor, bypassLan, fwActive, if (splitMode == SplitMode.ALL) null else fwPkgs)
 }
 
 object Prefs {
@@ -65,7 +71,11 @@ object Prefs {
             usageStats = sp.getBoolean("usageStats", d.usageStats), monitor = sp.getBoolean("monitor", d.monitor),
             liveNotif = sp.getBoolean("liveNotif", d.liveNotif), autostart = sp.getBoolean("autostart", d.autostart),
             wantRunning = sp.getBoolean("wantRunning", d.wantRunning), theme = sp.getInt("theme", d.theme),
-            autoUpdate = sp.getBoolean("autoUpdate", d.autoUpdate), lastUpdateCheck = sp.getLong("lastUpdateCheck", d.lastUpdateCheck),
+            autoUpdate = sp.getBoolean("autoUpdate", d.autoUpdate),
+            fwEnabled = sp.getBoolean("fwEnabled", d.fwEnabled),
+            fwApps = (sp.getStringSet("fwApps", emptySet()) ?: emptySet()).mapNotNull { e ->
+                e.substringBeforeLast(':', "").takeIf { it.isNotEmpty() }?.let { it to (e.substringAfterLast(':').toIntOrNull() ?: 0) } }.toMap(),
+            fwHosts = sp.getStringSet("fwHosts", d.fwHosts)?.toSet() ?: d.fwHosts, lastUpdateCheck = sp.getLong("lastUpdateCheck", d.lastUpdateCheck),
         )
     }
 
@@ -81,7 +91,9 @@ object Prefs {
             .putBoolean("blockQuic", s.blockQuic).putBoolean("bypassLan", s.bypassLan).putInt("ipv6Mode", s.ipv6Mode)
             .putBoolean("usageStats", s.usageStats).putBoolean("monitor", s.monitor).putBoolean("liveNotif", s.liveNotif)
             .putBoolean("autostart", s.autostart).putBoolean("wantRunning", s.wantRunning).putInt("theme", s.theme)
-            .putBoolean("autoUpdate", s.autoUpdate).putLong("lastUpdateCheck", s.lastUpdateCheck)
+            .putBoolean("autoUpdate", s.autoUpdate).putBoolean("fwEnabled", s.fwEnabled)
+            .putStringSet("fwApps", s.fwApps.filterValues { it != 0 }.map { "${it.key}:${it.value}" }.toHashSet())
+            .putStringSet("fwHosts", HashSet(s.fwHosts)).putLong("lastUpdateCheck", s.lastUpdateCheck)
             .apply()
         _flow.value = s
     }

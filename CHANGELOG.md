@@ -1,5 +1,10 @@
 # Değişiklikler
 
+## 0.4.0
+- Güvenlik duvarı (NetGuard tarzı): Android'de her uygulama için Wi‑Fi / mobil veri izni, adres (alan adı/IP) engelleme; engellenen bağlantı anında kesilir
+- Windows: Güvenlik duvarı sayfası; uygulama, adres ya da uygulama+adres engelleme; Bağlantılar ve Uygulamalar'da sağ tık ile engelleme
+- Kılavuza güvenlik duvarı bölümü
+
 ## 0.3.1
 - Uygulama içi kullanma kılavuzu (Android: Kalkan ekranındaki ? simgesi ve Ayarlar; Windows: Kılavuz sayfası)
 

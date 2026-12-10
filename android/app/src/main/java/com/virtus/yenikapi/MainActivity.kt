@@ -82,6 +82,7 @@ private fun Root(toggle: () -> Unit) {
         add(Tab("home", "Kalkan", Icons.Rounded.Shield))
         if (s.usageStats || s.monitor) add(Tab("apps", "Uygulamalar", Icons.Rounded.DataUsage))
         if (s.monitor) add(Tab("conns", "Bağlantılar", Icons.Rounded.Hub))
+        add(Tab("firewall", "Duvar", Icons.Rounded.Security))
         add(Tab("settings", "Ayarlar", Icons.Rounded.Settings))
     }
     val entry by nav.currentBackStackEntryAsState()
@@ -100,6 +101,9 @@ private fun Root(toggle: () -> Unit) {
             composable("apps") { AppsScreen(vm) { nav.navigate("app/$it") } }
             composable("conns") { ConnectionsScreen(vm) { nav.navigate("app/$it") } }
             composable("settings") { SettingsScreen(vm) { nav.navigate(it) } }
+            composable("firewall") { FirewallScreen { pkg ->
+                val uid = runCatching { nav.context.packageManager.getApplicationInfo(pkg, 0).uid }.getOrNull()
+                if (uid != null) nav.navigate("app/$uid") } }
             composable("app/{uid}", listOf(navArgument("uid") { type = NavType.IntType })) {
                 AppDetailScreen(vm, it.arguments?.getInt("uid") ?: -1) { nav.popBackStack() }
             }

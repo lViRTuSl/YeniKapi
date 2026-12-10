@@ -65,7 +65,7 @@ fun ConnectionsScreen(vm: MainViewModel, openApp: (Int) -> Unit) {
                         AppIcon(m.pkg, 28); Spacer(Modifier.width(8.dp))
                         Box(Modifier.weight(1f)) {
                             EndpointRow(f.host, f.remoteIp, f.remotePort, f.proto, f.rx, f.tx,
-                                if (f.speed > 0) "${m.label} • ${Fmt.speed(f.speed)}" else m.label) {
+                                if (f.blocked) "${m.label} • ENGELLENDİ" else if (f.speed > 0) "${m.label} • ${Fmt.speed(f.speed)}" else m.label) {
                                 sel = Sel(f.host, f.remoteIp, f.remotePort, f.proto, f.uid)
                             }
                         }
@@ -95,6 +95,9 @@ fun ConnectionsScreen(vm: MainViewModel, openApp: (Int) -> Unit) {
                 Text(c.host ?: c.ip, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Text("${c.ip} • ${Fmt.proto(c.proto)} ${c.port}", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(verticalAlignment = Alignment.CenterVertically) { AppIcon(m.pkg, 24); Spacer(Modifier.width(8.dp)); Text(m.label) }
+                var block by remember { mutableStateOf(false) }
+                if (block) BlockDialog(c.host ?: c.ip, m.pkg, m.label) { block = false; sel = null }
+                Button({ block = true }, colors = ButtonDefaults.buttonColors(containerColor = Rose)) { Text("Engelle…") }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilledTonalButton({
                         ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("uc", c.host ?: c.ip))
