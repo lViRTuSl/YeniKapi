@@ -64,7 +64,7 @@ fun FirewallScreen(openApp: (String) -> Unit) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Güvenlik duvarı", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    AutoText("Güvenlik duvarı", fontSize = 24.sp, fontWeight = FontWeight.Bold, minSize = 15.sp)
                     Text("Uygulamaların Wi‑Fi ve mobil veri erişimini yönet", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Switch(s.fwEnabled, { v -> Prefs.update { it.copy(fwEnabled = v) } })
@@ -85,8 +85,8 @@ fun FirewallScreen(openApp: (String) -> Unit) {
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Uygulama", Modifier.weight(1f), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("Wi‑Fi", Modifier.width(40.dp), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("Mobil", Modifier.width(44.dp), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                AutoText("Wi‑Fi", Modifier.width(40.dp), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                AutoText("Mobil", Modifier.width(40.dp), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
         }
         val all = apps
@@ -125,7 +125,7 @@ fun FirewallScreen(openApp: (String) -> Unit) {
             }
         }
         if (s.fwHosts.isEmpty()) item {
-            Text("Bağlantılar ekranında bir adrese dokunup engelleyebilir ya da buradan ekleyebilirsin. Alan adı engeli alt alan adlarını da kapsar.",
+            Text("Bağlantı sekmesinde bir adrese dokunup engelleyebilir ya da buradan ekleyebilirsin. Alan adı engeli alt alan adlarını da kapsar.",
                 fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         items(s.fwHosts.sorted(), key = { it }) { e ->

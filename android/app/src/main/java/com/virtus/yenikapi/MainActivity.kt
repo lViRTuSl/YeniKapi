@@ -20,6 +20,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -74,14 +75,14 @@ class MainActivity : ComponentActivity() {
 private data class Tab(val route: String, val title: String, val icon: ImageVector)
 
 @Composable
-private fun Root(toggle: () -> Unit) {
+internal fun Root(toggle: () -> Unit) {
     val nav = rememberNavController()
     val vm: MainViewModel = viewModel()
     val s by Prefs.flow.collectAsStateWithLifecycle()
     val tabs = buildList {
         add(Tab("home", "Kalkan", Icons.Rounded.Shield))
-        if (s.usageStats || s.monitor) add(Tab("apps", "Uygulamalar", Icons.Rounded.DataUsage))
-        if (s.monitor) add(Tab("conns", "Bağlantılar", Icons.Rounded.Hub))
+        if (s.usageStats || s.monitor) add(Tab("apps", "Kullanım", Icons.Rounded.DataUsage))
+        if (s.monitor) add(Tab("conns", "Bağlantı", Icons.Rounded.Hub))
         add(Tab("firewall", "Duvar", Icons.Rounded.Security))
         add(Tab("settings", "Ayarlar", Icons.Rounded.Settings))
     }
@@ -92,7 +93,7 @@ private fun Root(toggle: () -> Unit) {
             tabs.forEach { t ->
                 NavigationBarItem(cur == t.route, {
                     if (cur != t.route) nav.navigate(t.route) { popUpTo("home") { saveState = true }; launchSingleTop = true; restoreState = true }
-                }, { Icon(t.icon, t.title) }, label = { Text(t.title, maxLines = 1) })
+                }, { Icon(t.icon, t.title) }, label = { AutoText(t.title, style = MaterialTheme.typography.labelMedium, minSize = 5.sp) })
             }
         }
     }) { pad ->

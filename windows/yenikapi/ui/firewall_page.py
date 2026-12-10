@@ -89,14 +89,20 @@ class FirewallPage(QWidget):
         self.ctl = ctl
         self.fw: Firewall = ctl.firewall
         self.fw.bus.rules.connect(self._fill)
-        root = QVBoxLayout(self)
+        from .pages import scroll
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        inner = QWidget()
+        root = QVBoxLayout(inner)
+        outer.addWidget(scroll(inner))
         root.setContentsMargins(28, 24, 28, 24)
         root.setSpacing(12)
         root.addWidget(label("Güvenlik duvarı", "h1"))
         root.addWidget(label("Uygulamaların ya da adreslerin internet bağlantısını engelle. Kurallar Windows Güvenlik Duvarı'na eklenir, "
                              "YeniKapı kapalıyken de geçerlidir; kaldırırken silinir. Bağlantılar ve Uygulamalar sayfalarında sağ tıklayarak da engelleyebilirsin.",
                              "sub", True))
-        row = QHBoxLayout()
+        from .flow import FlowLayout
+        row = FlowLayout()
         b1 = QPushButton("Uygulama engelle…", objectName="primary")
         b1.clicked.connect(self._pick_app)
         b2 = QPushButton("Adres engelle…")
@@ -107,7 +113,6 @@ class FirewallPage(QWidget):
         b4.clicked.connect(self._remove_all)
         for b in (b1, b2, b3, b4):
             row.addWidget(b)
-        row.addStretch()
         root.addLayout(row)
         self.table = QTableWidget(0, 3)
         self.table.setHorizontalHeaderLabels(["Kural", "Engellenen adresler", ""])
@@ -119,6 +124,9 @@ class FirewallPage(QWidget):
         h.setSectionResizeMode(0, QHeaderView.Stretch)
         h.setSectionResizeMode(1, QHeaderView.Stretch)
         h.setSectionResizeMode(2, QHeaderView.ResizeToContents)
+        h.setDefaultAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+        self.table.setTextElideMode(Qt.ElideRight)
+        self.table.setMinimumHeight(260)
         root.addWidget(self.table, 1)
         self.empty = label("Henüz kural yok.", "sub")
         root.addWidget(self.empty)

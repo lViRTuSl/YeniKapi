@@ -100,7 +100,7 @@ class ToggleWidget : GlanceAppWidget() {
                     Image(ImageProvider(R.drawable.ic_power), "Aç/Kapat", GlanceModifier.size(24.dp))
                 }
                 Spacer(GlanceModifier.height(6.dp))
-                Text(if (on) "Açık" else "Kapalı", style = TextStyle(color = ColorProvider(TXT), fontSize = 12.sp, fontWeight = FontWeight.Medium))
+                Text(if (on) "Açık" else "Kapalı", maxLines = 1, style = TextStyle(color = ColorProvider(TXT), fontSize = 12.sp, fontWeight = FontWeight.Medium))
             }
         }
     }
@@ -127,28 +127,28 @@ class StatusWidget : GlanceAppWidget() {
                 Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Image(ImageProvider(R.drawable.ic_shield), null, GlanceModifier.size(18.dp))
                     Spacer(GlanceModifier.width(6.dp))
-                    Text("YeniKapı", style = TextStyle(color = ColorProvider(TXT), fontSize = 15.sp, fontWeight = FontWeight.Bold))
+                    Text("YeniKapı", maxLines = 1, style = TextStyle(color = ColorProvider(TXT), fontSize = 15.sp, fontWeight = FontWeight.Bold))
                     Spacer(GlanceModifier.defaultWeight())
                     Box(GlanceModifier.cornerRadius(12.dp).background(if (on) ON else OFF).padding(horizontal = 10.dp, vertical = 4.dp)
                         .clickable(actionRunCallback<ToggleAction>())) {
-                        Text(if (on) "● AÇIK" else "○ KAPALI", style = TextStyle(color = ColorProvider(Color(0xFF0B1220)), fontSize = 11.sp, fontWeight = FontWeight.Bold))
+                        Text(if (on) "● AÇIK" else "○ KAPALI", maxLines = 1, style = TextStyle(color = ColorProvider(Color(0xFF0B1220)), fontSize = 11.sp, fontWeight = FontWeight.Bold))
                     }
                 }
                 Spacer(GlanceModifier.height(4.dp))
-                Text(strategy, style = TextStyle(color = ColorProvider(SUB), fontSize = 11.sp))
+                Text(strategy, maxLines = 1, style = TextStyle(color = ColorProvider(SUB), fontSize = 11.sp))
                 Spacer(GlanceModifier.height(8.dp))
                 if (perm) {
                     Row(GlanceModifier.fillMaxWidth()) {
-                        Text("Bugün  ↓ ${Fmt.bytes(rx)}   ↑ ${Fmt.bytes(tx)}", style = TextStyle(color = ColorProvider(TXT), fontSize = 13.sp, fontWeight = FontWeight.Medium))
+                        Text("Bugün  ↓ ${Fmt.bytes(rx)}   ↑ ${Fmt.bytes(tx)}", maxLines = 1, style = TextStyle(color = ColorProvider(TXT), fontSize = 13.sp, fontWeight = FontWeight.Medium))
                     }
                     Spacer(GlanceModifier.height(6.dp))
                     top.forEach { (n, v) ->
                         Row(GlanceModifier.fillMaxWidth()) {
                             Text(n, maxLines = 1, modifier = GlanceModifier.defaultWeight(), style = TextStyle(color = ColorProvider(SUB), fontSize = 12.sp))
-                            Text(v, style = TextStyle(color = ColorProvider(TXT), fontSize = 12.sp))
+                            Text(v, maxLines = 1, style = TextStyle(color = ColorProvider(TXT), fontSize = 12.sp))
                         }
                     }
-                } else if (counter) Text("Kullanım istatistikleri için uygulamadan izin ver", style = TextStyle(color = ColorProvider(SUB), fontSize = 12.sp))
+                } else if (counter) Text("Kullanım istatistikleri için uygulamadan izin ver", maxLines = 1, style = TextStyle(color = ColorProvider(SUB), fontSize = 12.sp))
             }
         }
     }

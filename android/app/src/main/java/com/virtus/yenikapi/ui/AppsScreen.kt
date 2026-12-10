@@ -105,7 +105,7 @@ fun AppRow(m: AppMeta, value: String, sub: String, frac: Float, onClick: () -> U
                     Text(m.label, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(sub, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                Text(value, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                Text(value, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1, softWrap = false)
             }
             if (frac > 0f) {
                 Spacer(Modifier.height(8.dp))
@@ -136,7 +136,7 @@ fun AppDetailScreen(vm: MainViewModel, uid: Int, back: () -> Unit) {
                 IconButton(back) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Geri") }
                 AppIcon(m.pkg, 44); Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(m.label, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    AutoText(m.label, fontSize = 20.sp, fontWeight = FontWeight.Bold, minSize = 13.sp)
                     Text(m.pkg ?: "UID $uid", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -145,7 +145,7 @@ fun AppDetailScreen(vm: MainViewModel, uid: Int, back: () -> Unit) {
         if (s.usageStats) item {
             YkCard(Modifier.fillMaxWidth()) {
                 live[uid]?.let { Text("Şu an ↓ ${Fmt.speed(it.down)}  ↑ ${Fmt.speed(it.up)}", color = Teal, fontSize = 13.sp); Spacer(Modifier.height(6.dp)) }
-                Text(Fmt.bytes(tot.total), fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                AutoText(Fmt.bytes(tot.total), fontSize = 26.sp, fontWeight = FontWeight.Bold, minSize = 14.sp)
                 Text("↓ ${Fmt.bytes(tot.rx)}  ↑ ${Fmt.bytes(tot.tx)}  •  Wi‑Fi ${Fmt.bytes(tot.rxWifi + tot.txWifi)}  •  Mobil ${Fmt.bytes(tot.rxMob + tot.txMob)}",
                     fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(12.dp))
@@ -180,8 +180,8 @@ fun EndpointRow(host: String?, ip: String, port: Int, proto: Int, rx: Long, tx: 
                 Text("${if (host != null) "$ip • " else ""}${Fmt.proto(proto)} $port • $extra", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Column(horizontalAlignment = Alignment.End) {
-                Text("↓ ${Fmt.bytes(rx)}", fontSize = 11.sp, color = Teal)
-                Text("↑ ${Fmt.bytes(tx)}", fontSize = 11.sp, color = Indigo)
+                Text("↓ ${Fmt.bytes(rx)}", fontSize = 11.sp, color = Teal, maxLines = 1, softWrap = false)
+                Text("↑ ${Fmt.bytes(tx)}", fontSize = 11.sp, color = Indigo, maxLines = 1, softWrap = false)
             }
         }
     }

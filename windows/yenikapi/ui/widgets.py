@@ -4,7 +4,7 @@ import math
 
 from PySide6.QtCore import QPointF, QRectF, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QBrush, QColor, QConicalGradient, QFont, QIcon, QLinearGradient, QPainter, QPainterPath, QPen, QPixmap
-from PySide6.QtWidgets import QFileIconProvider, QFrame, QLabel, QSizePolicy, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QCheckBox, QFileIconProvider, QFrame, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
 
 from .theme import INDIGO, TEAL
 
@@ -205,3 +205,27 @@ class BarChart(QWidget):
             if i % step == 0:
                 p.setPen(sub)
                 p.drawText(QRectF(i * slot - 10, h + 2, slot + 20, 16), Qt.AlignHCenter, lab)
+
+
+class ToggleRow(QWidget):
+    """Anahtar + satır kaydıran metin (uzun etiketler pencereyi genişletmez)."""
+    toggled = Signal(bool)
+
+    def __init__(self, text: str):
+        super().__init__()
+        lay = QHBoxLayout(self)
+        lay.setContentsMargins(0, 2, 0, 2)
+        self.box = QCheckBox()
+        self.box.toggled.connect(self.toggled.emit)
+        self.text = QLabel(text)
+        self.text.setWordWrap(True)
+        self.text.setCursor(Qt.PointingHandCursor)
+        self.text.mousePressEvent = lambda e: self.box.toggle()
+        lay.addWidget(self.box, 0, Qt.AlignTop)
+        lay.addWidget(self.text, 1)
+
+    def setChecked(self, v):
+        self.box.setChecked(v)
+
+    def isChecked(self):
+        return self.box.isChecked()

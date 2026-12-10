@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QSizePolicy, QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from .theme import TEAL
 from .widgets import label
@@ -70,8 +70,10 @@ class Section(QFrame):
         lay = QVBoxLayout(self)
         lay.setContentsMargins(16, 12, 16, 12)
         self.head = QPushButton(f"{icon}   {title}")
+        self.head.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
         self.head.setCursor(Qt.PointingHandCursor)
-        self.head.setStyleSheet("QPushButton{background:transparent;border:none;text-align:left;font-size:11.5pt;font-weight:600;padding:4px 0;}")
+        self.head.setStyleSheet("QPushButton{background:transparent;border:none;text-align:left;font-weight:600;padding:4px 0;}")
+        f = self.head.font(); f.setPointSizeF(f.pointSizeF() * 1.12); self.head.setFont(f)
         self.head.clicked.connect(self.toggle)
         lay.addWidget(self.head)
         self.body = QWidget()
@@ -82,7 +84,7 @@ class Section(QFrame):
             row = QHBoxLayout()
             n = QLabel(str(i) if numbered else "•")
             n.setStyleSheet(f"color:{TEAL};font-weight:700;")
-            n.setFixedWidth(20)
+            n.setMinimumWidth(n.fontMetrics().horizontalAdvance("00") + 4)
             n.setAlignment(Qt.AlignTop)
             row.addWidget(n)
             row.addWidget(label(t, "sub", True), 1)

@@ -140,7 +140,7 @@ fun StrategyScreen(back: () -> Unit) {
                     OutlinedTextField(custom, { custom = it }, Modifier.fillMaxWidth(), textStyle = LocalTextStyle.current.copy(fontFamily = FontFamily.Monospace, fontSize = 13.sp),
                         placeholder = { Text("--split 1+s --disorder 3+s") })
                     Spacer(Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ButtonFlow {
                         Button({ Prefs.update { it.copy(customArgs = custom.trim(), useCustom = custom.isNotBlank()) } }) { Text("Uygula") }
                         if (s.banned.isNotEmpty()) OutlinedButton({ Prefs.update { it.copy(banned = emptySet()) } }) { Text("Yasakları temizle (${s.banned.size})") }
                     }
@@ -171,7 +171,7 @@ fun ScanScreen(vm: MainViewModel, back: () -> Unit) {
         Text("Motor geçici olarak durdurulur; her aday byedpi'de açılıp discord.com'a gerçek TLS isteği atılır. İlk çalışan kaydedilir (SplitCord-Turkey yöntemi).",
             fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ButtonFlow {
             Button({ vm.autoScan(false) }, enabled = !st.running) { Text("Hızlı tarama") }
             OutlinedButton({ vm.autoScan(true) }, enabled = !st.running) { Text("Tümünü test et") }
             TextButton({ vm.banCurrent() }, enabled = !st.running) { Text("Mevcudu yasakla") }
@@ -235,7 +235,7 @@ fun DnsScreen(back: () -> Unit) {
                     Spacer(Modifier.height(6.dp))
                     OutlinedTextField(custom, { custom = it }, Modifier.fillMaxWidth(), label = { Text("Özel DNS IP") }, singleLine = true)
                     Spacer(Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ButtonFlow {
                         Button({ if (doh.trim().startsWith("https://")) Prefs.update { it.copy(dohUrl = doh.trim(), dns = "doh-custom") } }, enabled = doh.trim().startsWith("https://")) { Text("DoH URL kullan") }
                         OutlinedButton({ Prefs.update { it.copy(dns = custom.trim()) } }, enabled = isIp(custom.trim())) { Text("DNS IP kullan") }
                     }
@@ -255,22 +255,19 @@ fun SplitScreen(back: () -> Unit) {
     val apps by produceState<List<Apps.Installed>?>(null) { value = withContext(Dispatchers.IO) { Apps.installed(ctx) } }
     DisposableEffect(Unit) { onDispose { if (sel != Prefs.value.apps) Prefs.update { it.copy(apps = sel) } } }
     SubPage("Bölünmüş tünel", back) {
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            listOf(SplitMode.ALL to "Tümü", SplitMode.ONLY to "Yalnızca seçili", SplitMode.EXCEPT to "Seçili hariç").forEachIndexed { i, (m, t) ->
-                SegmentedButton(s.splitMode == m, { Prefs.update { it.copy(splitMode = m) } }, SegmentedButtonDefaults.itemShape(i, 3), icon = {}) { Text(t, fontSize = 12.sp, maxLines = 1) }
-            }
-        }
+        ChipRow(listOf(SplitMode.ALL to "Tümü", SplitMode.ONLY to "Yalnızca seçili", SplitMode.EXCEPT to "Seçili hariç"), s.splitMode) { m -> Prefs.update { it.copy(splitMode = m) } }
         Text(when (s.splitMode) {
             SplitMode.ALL -> "DPI aşımı tüm uygulamalara uygulanır; aşağıdaki liste kullanılmaz."
             SplitMode.ONLY -> "Yalnızca işaretli uygulamalar tünelden geçer (SplitWire varsayılanı)."
             SplitMode.EXCEPT -> "İşaretli uygulamalar tünelden geçmez (ör. bankacılık)."
         }, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 6.dp))
         OutlinedTextField(q, { q = it }, Modifier.fillMaxWidth(), placeholder = { Text("Uygulama ara") }, singleLine = true, leadingIcon = { Icon(Icons.Rounded.Search, null) })
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(showSys, { showSys = it }); Text("Sistem uygulamaları", fontSize = 13.sp)
-            Spacer(Modifier.weight(1f))
-            Text("${sel.size} seçili", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            TextButton({ sel = Strategies.defaultApps }) { Text("Varsayılan") }
+        ButtonFlow(Modifier.fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(showSys, { showSys = it }); Text("Sistem uygulamaları", fontSize = 13.sp) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("${sel.size} seçili", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TextButton({ sel = Strategies.defaultApps }) { Text("Varsayılan") }
+            }
         }
         val all = apps
         if (all == null) { Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }; return@SubPage }

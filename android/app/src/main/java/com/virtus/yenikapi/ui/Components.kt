@@ -53,7 +53,7 @@ fun AppIcon(pkg: String?, size: Int = 36) {
 @Composable
 fun Pill(text: String, color: Color) {
     Box(Modifier.clip(CircleShape).background(color.copy(alpha = 0.16f)).padding(horizontal = 10.dp, vertical = 3.dp)) {
-        Text(text, color = color, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        AutoText(text, color = color, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, minSize = 8.sp)
     }
 }
 
@@ -127,7 +127,31 @@ fun InfoCard(title: String, text: String, action: String? = null, onAction: (() 
 fun <T> ChipRow(items: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items.forEach { (v, t) ->
-            FilterChip(selected == v, { onSelect(v) }, { Text(t) }, shape = CircleShape)
+            FilterChip(selected == v, { onSelect(v) }, { Text(t, maxLines = 1, softWrap = false) }, shape = CircleShape)
         }
     }
 }
+
+
+/** Tek satıra sığmazsa yazı boyutunu otomatik küçültür (büyük yazı tipi / dar ekran). */
+@Composable
+fun AutoText(
+    text: String, modifier: Modifier = Modifier, style: androidx.compose.ui.text.TextStyle = LocalTextStyle.current,
+    color: Color = Color.Unspecified, fontWeight: FontWeight? = null, fontSize: androidx.compose.ui.unit.TextUnit = androidx.compose.ui.unit.TextUnit.Unspecified,
+    minSize: androidx.compose.ui.unit.TextUnit = 8.sp, textAlign: androidx.compose.ui.text.style.TextAlign? = null,
+) {
+    val c = if (color != Color.Unspecified) color else if (style.color != Color.Unspecified) style.color else LocalContentColor.current
+    val st = style.merge(androidx.compose.ui.text.TextStyle(color = c, fontWeight = fontWeight, fontSize = fontSize,
+        textAlign = textAlign ?: androidx.compose.ui.text.style.TextAlign.Unspecified))
+    val max = if (st.fontSize != androidx.compose.ui.unit.TextUnit.Unspecified) st.fontSize else 14.sp
+    androidx.compose.foundation.text.BasicText(
+        text, modifier, style = st, maxLines = 1, softWrap = false, overflow = TextOverflow.Clip,  // autoSize taşmayı Clip ile algılar
+        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = minSize, maxFontSize = max, stepSize = 0.5.sp),
+    )
+}
+
+/** Sığmayan düğmeleri alt satıra kaydırır. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ButtonFlow(modifier: Modifier = Modifier, content: @Composable FlowRowScope.() -> Unit) =
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp), content = content)

@@ -42,6 +42,7 @@ class Controller(QObject):
         self.stats = Stats()
         self.engine = Engine(self.store, lambda s, e: self.state_sig.emit(s, e))
         self.netmon = None
+        self.netmon_error = ""
         self.scanning = False
         self._scan_stop = False
         self._conflicts: list[str] = []
@@ -50,7 +51,8 @@ class Controller(QObject):
         self._hidden_since = None
         self._busy = False
 
-        app.setStyleSheet(qss(self.store.s.theme))
+        self._base_pt = app.font().pointSizeF()
+        app.setStyleSheet(qss(self.store.s.theme, self._base_pt))
         from .ui.firewall_page import Firewall
         self.firewall = Firewall(self)
         self.window = MainWindow(self)
@@ -135,7 +137,7 @@ class Controller(QObject):
     def _on_settings(self, changed: set):
         s = self.store.s
         if "theme" in changed:
-            self.app.setStyleSheet(qss(s.theme))
+            self.app.setStyleSheet(qss(s.theme, self._base_pt))
         if changed & {"usage_stats", "monitor"}:
             self._start_monitor()
             self.window.apply_visibility(s)
@@ -160,12 +162,16 @@ class Controller(QObject):
         if self.netmon:
             self.netmon.stop()
             self.netmon = None
-        if (s.usage_stats or s.monitor) and is_admin():
+        self.netmon_error = ""
+        if (s.usage_stats or s.monitor) and not is_admin():
+            self.netmon_error = "İzleme için yönetici yetkisi gerekli"
+        elif s.usage_stats or s.monitor:
             from .netmon import NetMonitor
             m = NetMonitor(self.stats, track_endpoints=s.monitor, save_usage=s.usage_stats)
             if m.start():
                 self.netmon = m
             else:
+                self.netmon_error = m.error or "İzleme başlatılamadı"
                 log.warning(m.error)
 
     def _tick(self):
@@ -190,6 +196,8 @@ class Controller(QObject):
         if cur == "home":
             self.window.pages["home"].refresh()
             if self._n % 30 == 1 and self.store.s.usage_stats:
+                if self.netmon:
+                    self.netmon.flush_if_stale(5)
                 start, end = self.stats.range("day")
                 rows = self.stats.summary(start, end)
                 self.window.pages["home"].set_today(sum(r[2] for r in rows), sum(r[3] for r in rows))

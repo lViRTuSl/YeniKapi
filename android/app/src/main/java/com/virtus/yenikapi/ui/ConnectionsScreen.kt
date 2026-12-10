@@ -46,11 +46,7 @@ fun ConnectionsScreen(vm: MainViewModel, openApp: (Int) -> Unit) {
 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Text("Bağlantılar", fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 12.dp))
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            listOf("Canlı (${flows.size})", "Son 24 saat").forEachIndexed { i, t ->
-                SegmentedButton(tab == i, { tab = i }, SegmentedButtonDefaults.itemShape(i, 2), icon = {}) { Text(t, fontSize = 12.sp) }
-            }
-        }
+        ChipRow(listOf(0 to "Canlı (${flows.size})", 1 to "Son 24 saat"), tab) { tab = it }
         Spacer(Modifier.height(8.dp))
         OutlinedTextField(q, { q = it }, Modifier.fillMaxWidth(), placeholder = { Text("Alan adı, IP veya uygulama ara") },
             leadingIcon = { Icon(Icons.Rounded.Search, null) }, singleLine = true, shape = MaterialTheme.shapes.large)
@@ -98,7 +94,7 @@ fun ConnectionsScreen(vm: MainViewModel, openApp: (Int) -> Unit) {
                 var block by remember { mutableStateOf(false) }
                 if (block) BlockDialog(c.host ?: c.ip, m.pkg, m.label) { block = false; sel = null }
                 Button({ block = true }, colors = ButtonDefaults.buttonColors(containerColor = Rose)) { Text("Engelle…") }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ButtonFlow {
                     FilledTonalButton({
                         ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("uc", c.host ?: c.ip))
                         Toast.makeText(ctx, "Kopyalandı", Toast.LENGTH_SHORT).show()

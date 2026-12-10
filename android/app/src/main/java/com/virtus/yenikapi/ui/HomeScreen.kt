@@ -57,7 +57,7 @@ fun HomeScreen(vm: MainViewModel, onToggle: () -> Unit, openScan: () -> Unit, op
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("YeniKapı", fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                AutoText("YeniKapı", fontSize = 26.sp, fontWeight = FontWeight.Bold, minSize = 16.sp)
                 Text("DPI aşımı • root gerektirmez", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
             }
             IconButton(openGuide) { Icon(Icons.Rounded.HelpOutline, "Kullanma kılavuzu", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -101,13 +101,13 @@ fun HomeScreen(vm: MainViewModel, onToggle: () -> Unit, openScan: () -> Unit, op
                 Icon(Icons.Rounded.Tune, null, tint = Teal)
                 Spacer(Modifier.height(6.dp))
                 Text("Strateji", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-                Text(Strategies.displayName(s), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                AutoText(Strategies.displayName(s), fontWeight = FontWeight.SemiBold, minSize = 10.sp)
             }
             YkCard(Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).clickable { openScan() }) {
                 Icon(Icons.Rounded.AutoFixHigh, null, tint = Indigo)
                 Spacer(Modifier.height(6.dp))
                 Text("Otomatik bul", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-                Text("Strateji taraması", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                AutoText("Strateji taraması", fontWeight = FontWeight.SemiBold, minSize = 10.sp)
             }
         }
         Spacer(Modifier.height(12.dp))
@@ -116,11 +116,11 @@ fun HomeScreen(vm: MainViewModel, onToggle: () -> Unit, openScan: () -> Unit, op
             else YkCard(Modifier.fillMaxWidth()) {
                 Text("Bugün", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                 Spacer(Modifier.height(4.dp))
-                Text(Fmt.bytes(today.total), fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                AutoText(Fmt.bytes(today.total), fontSize = 28.sp, fontWeight = FontWeight.Bold, minSize = 14.sp)
                 Spacer(Modifier.height(6.dp))
                 Row {
-                    Text("Wi‑Fi ${Fmt.bytes(today.rxWifi + today.txWifi)}", Modifier.weight(1f), fontSize = 13.sp)
-                    Text("Mobil ${Fmt.bytes(today.rxMob + today.txMob)}", Modifier.weight(1f), fontSize = 13.sp)
+                    AutoText("Wi‑Fi ${Fmt.bytes(today.rxWifi + today.txWifi)}", Modifier.weight(1f), fontSize = 13.sp)
+                    AutoText("Mobil ${Fmt.bytes(today.rxMob + today.txMob)}", Modifier.weight(1f), fontSize = 13.sp)
                 }
             }
             Spacer(Modifier.height(12.dp))
@@ -139,9 +139,9 @@ fun HomeScreen(vm: MainViewModel, onToggle: () -> Unit, openScan: () -> Unit, op
 private fun SpeedCell(t: String, v: Long, c: Color, m: Modifier) = Column(m) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(8.dp).clip(CircleShape).background(c)); Spacer(Modifier.width(6.dp))
-        Text(t, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+        AutoText(t, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
     }
-    Text(Fmt.speed(v), fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+    AutoText(Fmt.speed(v), fontSize = 20.sp, fontWeight = FontWeight.SemiBold, minSize = 11.sp)
 }
 
 @Composable

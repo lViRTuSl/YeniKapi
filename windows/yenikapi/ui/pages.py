@@ -11,12 +11,16 @@ from .. import VERSION
 from .. import strategies as st
 from ..stats import PERIODS, TITLES, Stats
 from .theme import AMBER, INDIGO, ROSE, TEAL
-from .widgets import BarChart, PowerButton, Sparkline, card, exe_icon, fmt_bytes, fmt_speed, label, proto_name
+from .flow import FlowLayout
+from .widgets import BarChart, PowerButton, Sparkline, ToggleRow, card, exe_icon, fmt_bytes, fmt_speed, label, proto_name
 
 
 def scroll(widget: QWidget) -> QScrollArea:
+    from PySide6.QtWidgets import QSizePolicy
     sa = QScrollArea()
     sa.setWidgetResizable(True)
+    sa.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)   # yatay taşma yok: içerik genişliğe uyar
+    widget.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
     widget.setObjectName("root")
     sa.setWidget(widget)
     sa.viewport().setObjectName("root")
@@ -28,8 +32,7 @@ class Chips(QWidget):
 
     def __init__(self, items: list[tuple[str, str]], current: str):
         super().__init__()
-        lay = QHBoxLayout(self)
-        lay.setContentsMargins(0, 0, 0, 0)
+        lay = FlowLayout(self)
         self.group = QButtonGroup(self)
         self.btns = {}
         for key, text in items:
@@ -41,7 +44,6 @@ class Chips(QWidget):
             self.group.addButton(b)
             self.btns[key] = b
             lay.addWidget(b)
-        lay.addStretch()
 
     def set_visible_keys(self, keys):
         for k, b in self.btns.items():
@@ -56,13 +58,17 @@ class HomePage(QWidget):
     def __init__(self, ctl):
         super().__init__()
         self.ctl = ctl
-        root = QVBoxLayout(self)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        inner = QWidget()
+        root = QVBoxLayout(inner)
         root.setContentsMargins(28, 24, 28, 24)
         root.setSpacing(14)
+        outer.addWidget(scroll(inner))
         head = QHBoxLayout()
         t = QVBoxLayout()
         t.addWidget(label("YeniKapı", "h1"))
-        t.addWidget(label("DPI aşımı • GoodbyeDPI / ByeDPI", "sub"))
+        t.addWidget(label("DPI aşımı • GoodbyeDPI / ByeDPI", "sub", True))
         head.addLayout(t)
         head.addStretch()
         self.pill = label("Kapalı", "h2")
@@ -77,6 +83,7 @@ class HomePage(QWidget):
         root.addWidget(self.banner)
 
         mid = QHBoxLayout()
+        self.mid = mid
         col = QVBoxLayout()
         col.setAlignment(Qt.AlignHCenter)
         self.power = PowerButton()
@@ -85,7 +92,8 @@ class HomePage(QWidget):
         self.status = label("Başlatmak için tıkla", "sub")
         self.status.setAlignment(Qt.AlignCenter)
         self.status.setWordWrap(True)
-        self.status.setFixedWidth(280)
+        self.status.setMinimumWidth(200)
+        self.status.setMaximumWidth(340)
         col.addSpacing(8)
         col.addWidget(self.status, 0, Qt.AlignHCenter)
         col.addStretch()
@@ -102,14 +110,13 @@ class HomePage(QWidget):
         right.addWidget(card(sp, self.spark))
         self.strategy = label("", "h2")
         self.mode = label("", "sub", True)
-        btns = QHBoxLayout()
+        btns = FlowLayout()
         b1 = QPushButton("Strateji taraması")
         b1.clicked.connect(ctl.open_scan)
         b2 = QPushButton("Ayarlar")
         b2.clicked.connect(lambda: ctl.window.go("settings"))
         btns.addWidget(b1)
         btns.addWidget(b2)
-        btns.addStretch()
         right.addWidget(card(label("Etkin strateji", "sub"), self.strategy, self.mode, btns))
         self.today = label("0 B", "big")
         self.today_sub = label("", "sub")
@@ -119,6 +126,13 @@ class HomePage(QWidget):
         mid.addLayout(right, 2)
         root.addLayout(mid)
         root.addStretch()
+
+    def resizeEvent(self, e):
+        # Dar pencerede / büyük yazıda düğme üstte, kartlar altta
+        from PySide6.QtWidgets import QBoxLayout
+        narrow = self.width() < self.fontMetrics().averageCharWidth() * 95
+        self.mid.setDirection(QBoxLayout.TopToBottom if narrow else QBoxLayout.LeftToRight)
+        super().resizeEvent(e)
 
     def refresh(self):
         s = self.ctl.store.s
@@ -174,19 +188,24 @@ class AppsPage(QWidget):
         self.ctl = ctl
         self.period = "day"
         self.selected: str | None = None
-        root = QVBoxLayout(self)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        inner = QWidget()
+        root = QVBoxLayout(inner)
+        outer.addWidget(scroll(inner))
         root.setContentsMargins(28, 24, 28, 24)
         root.setSpacing(12)
         root.addWidget(label("Uygulamalar", "h1"))
         self.chips = Chips([(p, TITLES[p]) for p in PERIODS], self.period)
         self.chips.changed.connect(self.set_period)
         root.addWidget(self.chips)
-        self.info = label("", "sub")
+        self.info = label("", "sub", True)
         root.addWidget(self.info)
         body = QHBoxLayout()
         self.table = QTableWidget(0, 4)
         self.table.setHorizontalHeaderLabels(["Uygulama", "Toplam", "↓ İndirme", "↑ Yükleme"])
         self._setup(self.table)
+        self.table.setMinimumHeight(260)
         self.table.itemSelectionChanged.connect(self._sel)
         self.table.setContextMenuPolicy(Qt.CustomContextMenu)
         self.table.customContextMenuRequested.connect(self._menu)
@@ -200,6 +219,7 @@ class AppsPage(QWidget):
         self.eps = QTableWidget(0, 4)
         self.eps.setHorizontalHeaderLabels(["Uç nokta", "Port", "↓", "↑"])
         self._setup(self.eps)
+        self.eps.setMinimumHeight(160)
         d.addWidget(card(self.d_title, self.d_total, self.chart))
         d.addWidget(label("Bağlandığı uç noktalar", "sub"))
         d.addWidget(self.eps, 1)
@@ -215,11 +235,16 @@ class AppsPage(QWidget):
         t.setShowGrid(False)
         t.setAlternatingRowColors(True)
         t.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
+        t.horizontalHeader().setDefaultAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+        t.horizontalHeader().setMinimumSectionSize(t.fontMetrics().horizontalAdvance("Uygulama") + 24)
+        t.setTextElideMode(Qt.ElideRight)
+        t.setWordWrap(False)
         for i in range(1, t.columnCount()):
             t.horizontalHeader().setSectionResizeMode(i, QHeaderView.ResizeToContents)
 
     def set_period(self, p):
         self.period = p
+        self.chips.select(p)
         self.refresh()
 
     def _menu(self, pos):
@@ -251,13 +276,18 @@ class AppsPage(QWidget):
                 for app, (d, u) in sorted(mon.live.items(), key=lambda x: -(x[1][0] + x[1][1])):
                     tot = mon.session_total.get(app, [0, 0])
                     rows.append((app, mon.paths.get(app, ""), d + u, d, u, tot))
-            self.info.setText("Anlık hızlar • son açılıştan beri toplam ipucunda" if mon else "İzleme kapalı")
+            self.info.setText("Anlık hızlar • son açılıştan beri toplam ipucunda" if mon else
+                              (f"⚠ {self.ctl.netmon_error}" if self.ctl.netmon_error else "İzleme kapalı"))
             self._fill(rows, live=True)
         else:
+            if mon:
+                mon.flush_if_stale(5)   # henüz yazılmamış son veriler de görünsün
             start, end = Stats.range(self.period)
             data = self.ctl.stats.summary(start, end)
             total = sum(r + t for _, _, r, t in data)
-            self.info.setText(f"{'Son 1 saat' if self.period == 'hour' else TITLES[self.period]} • {fmt_bytes(total)} • {len(data)} uygulama")
+            self.info.setText(f"{'Son 1 saat' if self.period == 'hour' else TITLES[self.period]} • {fmt_bytes(total)} • {len(data)} uygulama"
+                              + (f"   ⚠ {self.ctl.netmon_error}" if self.ctl.netmon_error else
+                                 ("   • veriler birikiyor, ilk kayıt 1 dk içinde" if not data else "")))
             self._fill([(a, p, r + t, r, t, None) for a, p, r, t in data], live=False)
         self.refresh_detail()
 
@@ -311,7 +341,11 @@ class ConnsPage(QWidget):
         super().__init__()
         self.ctl = ctl
         self.mode = "live"
-        root = QVBoxLayout(self)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        inner = QWidget()
+        root = QVBoxLayout(inner)
+        outer.addWidget(scroll(inner))
         root.setContentsMargins(28, 24, 28, 24)
         root.setSpacing(12)
         root.addWidget(label("Bağlantılar", "h1"))
@@ -329,6 +363,7 @@ class ConnsPage(QWidget):
         AppsPage._setup(self.table)
         self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeToContents)
         self.table.horizontalHeader().setSectionResizeMode(1, QHeaderView.Stretch)
+        self.table.setMinimumHeight(300)
         self.table.cellDoubleClicked.connect(self._copy)
         self.table.setContextMenuPolicy(Qt.CustomContextMenu)
         self.table.customContextMenuRequested.connect(self._menu)
@@ -404,7 +439,7 @@ class SettingsPage(QWidget):
         self.scope = QComboBox()
         self.scope.addItem("Tüm proxy trafiği", "all")
         self.scope.addItem("Yalnızca listedeki alan adları", "list")
-        self.hostmode = QCheckBox("Yalnızca listedeki alan adlarına uygula (blacklist)")
+        self.hostmode = ToggleRow("Yalnızca listedeki alan adlarına uygula (blacklist)")
         self.hosts = QPlainTextEdit()
         self.hosts.setFixedHeight(130)
         save_hosts = QPushButton("Listeyi kaydet")
@@ -415,30 +450,35 @@ class SettingsPage(QWidget):
         ban.clicked.connect(ctl.ban_current)
         self.unban = QPushButton()
         self.unban.clicked.connect(lambda: self._set(banned=[]))
-        row = QHBoxLayout()
+        row = FlowLayout()
         for b in (scan, ban, self.unban):
             row.addWidget(b)
-        row.addStretch()
+        for cb in (self.engine, self.preset, self.dns, self.scope):
+            cb.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+            cb.setMinimumContentsLength(10)
+            cb.view().setTextElideMode(Qt.ElideNone)
         g = QGridLayout()
         g.setColumnStretch(1, 1)
         for i, (t, w) in enumerate((("Motor", self.engine), ("Strateji", self.preset), ("Özel", self.custom), ("DNS", self.dns),
                                      ("ByeDPI kapsamı", self.scope))):
-            g.addWidget(label(t, "sub"), i, 0)
+            lb = label(t, "sub")
+            lb.setMinimumWidth(lb.sizeHint().width())   # etiket asla kırpılmaz
+            g.addWidget(lb, i, 0)
             g.addWidget(w, i, 1)
         root.addWidget(label("DPI aşımı", "h2"))
         root.addWidget(card(g, row, self.hostmode, self.hosts, save_hosts))
 
         # İstatistik
-        self.usage = QCheckBox("Veri sayacı (uygulama başına kullanım)")
-        self.monitor = QCheckBox("Uygulama izleme (uç noktalar ve alan adları)")
+        self.usage = ToggleRow("Veri sayacı (uygulama başına kullanım)")
+        self.monitor = ToggleRow("Uygulama izleme (uç noktalar ve alan adları)")
         clear = QPushButton("İzleme geçmişini sil")
         clear.clicked.connect(self._clear)
         root.addWidget(label("İstatistik ve performans", "h2"))
         root.addWidget(card(self.usage, self.monitor, label("İkisi de kapalıyken izleme hiç çalışmaz; en düşük kaynak kullanımı.", "sub", True), clear))
 
         # Genel
-        self.autostart = QCheckBox("Windows açılınca başlat (yönetici, UAC sormadan)")
-        self.minimized = QCheckBox("Simge durumunda başlat")
+        self.autostart = ToggleRow("Windows açılınca başlat (yönetici, UAC sormadan)")
+        self.minimized = ToggleRow("Simge durumunda başlat")
         self.theme = QComboBox()
         self.theme.addItem("Koyu", "dark")
         self.theme.addItem("Açık", "light")
@@ -450,7 +490,7 @@ class SettingsPage(QWidget):
         root.addWidget(card(self.autostart, self.minimized, tg))
 
         # Güncelleme
-        self.auto_update = QCheckBox("Otomatik güncelle")
+        self.auto_update = ToggleRow("Otomatik güncelle")
         self.upd_label = label("", "sub", True)
         self.upd_bar = QProgressBar()
         self.upd_bar.hide()

@@ -9,26 +9,30 @@ PALETTES = {
 }
 
 
-def qss(name: str) -> str:
+def qss(name: str, base: float = 9.0) -> str:
+    """base: sistem yazı boyutu (pt). Tüm boyutlar buna göre ölçeklenir; Windows 'metni büyüt' ayarına uyar."""
     p = PALETTES.get(name, PALETTES["dark"])
+    b = max(base, 8.0) * 10 / 9  # Windows varsayılanı 9pt -> 10pt
+    def pt(k):
+        return f"{b * k:.1f}pt"
     return f"""
-* {{ font-family: 'Segoe UI Variable Text', 'Segoe UI', sans-serif; font-size: 10pt; color: {p['text']}; }}
+* {{ font-family: 'Segoe UI Variable Text', 'Segoe UI', sans-serif; font-size: {pt(1)}; color: {p['text']}; }}
 QMainWindow, QWidget#root {{ background: {p['bg']}; }}
 QWidget#side {{ background: {p['side']}; border-right: 1px solid {p['line']}; }}
-QPushButton#nav {{ text-align: left; padding: 10px 14px; border: none; border-radius: 10px; background: transparent; color: {p['sub']}; font-size: 10.5pt; }}
+QPushButton#nav {{ text-align: left; padding: 10px 14px; border: none; border-radius: 10px; background: transparent; color: {p['sub']}; font-size: {pt(1.05)}; }}
 QPushButton#nav:hover {{ background: {p['card2']}; }}
-QPushButton#nav:checked {{ background: {p['card2']}; color: {p['text']}; font-weight: 600; }}
+QPushButton#nav:checked {{ background: {p['card2']}; color: {TEAL}; }}
 QFrame#card {{ background: {p['card']}; border: 1px solid {p['line']}; border-radius: 16px; }}
-QLabel#h1 {{ font-size: 18pt; font-weight: 700; }}
-QLabel#h2 {{ font-size: 12pt; font-weight: 600; }}
+QLabel#h1 {{ font-size: {pt(1.8)}; font-weight: 700; }}
+QLabel#h2 {{ font-size: {pt(1.2)}; font-weight: 600; }}
 QLabel#sub {{ color: {p['sub']}; }}
-QLabel#big {{ font-size: 20pt; font-weight: 700; }}
+QLabel#big {{ font-size: {pt(2.0)}; font-weight: 700; }}
 QPushButton {{ background: {p['card2']}; border: 1px solid {p['line']}; border-radius: 10px; padding: 7px 14px; }}
 QPushButton:hover {{ border-color: {TEAL}; }}
 QPushButton:disabled {{ color: {p['sub']}; }}
 QPushButton#primary {{ background: {TEAL}; color: #042F2E; border: none; font-weight: 600; }}
 QPushButton#chip {{ border-radius: 14px; padding: 5px 14px; }}
-QPushButton#chip:checked {{ background: {TEAL}; color: #042F2E; border-color: {TEAL}; font-weight: 600; }}
+QPushButton#chip:checked {{ background: {TEAL}; color: #042F2E; border-color: {TEAL}; }}
 QLineEdit, QPlainTextEdit, QComboBox {{ background: {p['card2']}; border: 1px solid {p['line']}; border-radius: 8px; padding: 6px 8px; selection-background-color: {INDIGO}; }}
 QComboBox QAbstractItemView {{ background: {p['card']}; border: 1px solid {p['line']}; selection-background-color: {p['card2']}; }}
 QCheckBox {{ spacing: 10px; }}
@@ -42,7 +46,10 @@ QTableWidget::item:selected, QListWidget::item:selected {{ background: {p['card2
 QScrollArea {{ border: none; background: transparent; }}
 QScrollBar:vertical {{ background: transparent; width: 10px; }}
 QScrollBar::handle:vertical {{ background: {p['line']}; border-radius: 5px; min-height: 30px; }}
-QScrollBar::add-line, QScrollBar::sub-line {{ height: 0; }}
+QScrollBar:horizontal {{ background: transparent; height: 10px; }}
+QScrollBar::handle:horizontal {{ background: {p['line']}; border-radius: 5px; min-width: 30px; }}
+QScrollBar::add-line, QScrollBar::sub-line {{ height: 0; width: 0; }}
+QScrollArea > QWidget > QScrollBar {{ background: transparent; }}
 QProgressBar {{ background: {p['card2']}; border: none; border-radius: 4px; height: 8px; text-align: center; }}
 QProgressBar::chunk {{ background: {TEAL}; border-radius: 4px; }}
 QToolTip {{ background: {p['card']}; color: {p['text']}; border: 1px solid {p['line']}; }}

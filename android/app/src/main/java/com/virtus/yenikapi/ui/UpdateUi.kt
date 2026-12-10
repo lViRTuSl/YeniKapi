@@ -56,7 +56,7 @@ fun UpdateCard(compact: Boolean, after: Int = 0) {
         }
         (st as? UpdateState.Downloading)?.let { Spacer(Modifier.height(8.dp)); LinearProgressIndicator({ it.progress }, Modifier.fillMaxWidth()) }
         Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ButtonFlow {
             when (val x = st) {
                 is UpdateState.Available -> {
                     Button({ install(x.r) }) { Text(if (ctx.packageManager.canRequestPackageInstalls()) "Şimdi güncelle" else "Kurulum iznini ver") }

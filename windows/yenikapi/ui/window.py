@@ -19,13 +19,20 @@ class MainWindow(QMainWindow):
         self.setWindowTitle("YeniKapı")
         self.setWindowIcon(app_icon(256))
         self.resize(1060, 700)
-        self.setMinimumSize(860, 580)
+        # En küçük boyut yazı ölçeğiyle büyür, ama ekrandan büyük olmaz
+        from PySide6.QtGui import QGuiApplication
+        k = max(1.0, self.font().pointSizeF() / 9.0)
+        scr = QGuiApplication.primaryScreen().availableGeometry() if QGuiApplication.primaryScreen() else None
+        mw, mh = int(760 * k), int(520 * k)
+        if scr:
+            mw, mh = min(mw, int(scr.width() * 0.95)), min(mh, int(scr.height() * 0.9))
+        self.setMinimumSize(mw, mh)
+        self.resize(max(mw, 1060), max(mh, 700))
         root = QWidget(objectName="root")
         lay = QHBoxLayout(root)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(0)
         side = QWidget(objectName="side")
-        side.setFixedWidth(200)
         sl = QVBoxLayout(side)
         sl.setContentsMargins(12, 18, 12, 18)
         logo = QHBoxLayout()
@@ -50,6 +57,9 @@ class MainWindow(QMainWindow):
         sl.addStretch()
         self.foot = label("", "sub", True)
         sl.addWidget(self.foot)
+        # Kenar çubuğu en uzun menü yazısına göre genişler (yazı ölçeği büyükse kırpılmaz)
+        side.setMinimumWidth(max(180, max(b.sizeHint().width() for b in self.buttons.values()) + 24))
+        side.setMaximumWidth(side.minimumWidth() + 40)
         lay.addWidget(side)
         lay.addWidget(self.stack, 1)
         self.setCentralWidget(root)
@@ -95,14 +105,14 @@ class ScanDialog(QDialog):
         lay = QVBoxLayout(self)
         lay.addWidget(label("Motor geçici olarak durdurulur; her strateji gerçek bir discord.com bağlantısıyla denenir. "
                             "İlk çalışan (Hızlı) ya da en hızlısı (Tümü) kaydedilir.", "sub", True))
-        row = QHBoxLayout()
+        from .flow import FlowLayout
+        row = FlowLayout()
         self.quick = QPushButton("Hızlı tarama", objectName="primary")
         self.full = QPushButton("Tümünü test et")
         self.cancel = QPushButton("Durdur")
         self.cancel.setEnabled(False)
         for b in (self.quick, self.full, self.cancel):
             row.addWidget(b)
-        row.addStretch()
         lay.addLayout(row)
         self.bar = QProgressBar()
         self.status = label("", "sub", True)

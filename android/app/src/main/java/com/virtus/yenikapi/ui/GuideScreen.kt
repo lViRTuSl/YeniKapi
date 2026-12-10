@@ -48,7 +48,7 @@ private val guide = listOf(
     GuideSection(Icons.Rounded.Security, "Güvenlik duvarı (internet erişimi)", listOf(
         "Duvar sekmesini aç. Her uygulamanın yanında Wi‑Fi ve mobil simgesi var: yeşil = izinli, kırmızı = engelli.",
         "Simgeye dokunarak o ağda uygulamanın internetini kes veya aç. Ağ değişince kurallar kendiliğinden uygulanır.",
-        "Belirli bir adresi engellemek için Bağlantılar'da adrese dokun > Engelle: yalnızca o uygulama ya da tüm uygulamalar için.",
+        "Belirli bir adresi engellemek için Bağlantı sekmesinde adrese dokun > Engelle: yalnızca o uygulama ya da tüm uygulamalar için.",
         "Kurallar YeniKapı açıkken çalışır; engellenen bağlantı anında kesilir.",
     )),
     GuideSection(Icons.Rounded.BatteryChargingFull, "Arka planda kesintisiz çalışma", listOf(
@@ -58,9 +58,9 @@ private val guide = listOf(
         "YeniKapı yalnızca sen kapattığında durur; telefon yeniden başlasa da kaldığı yerden devam eder.",
     )),
     GuideSection(Icons.Rounded.DataUsage, "Veri kullanımı ve bağlantılar", listOf(
-        "Uygulamalar sekmesi: hangi uygulama ne kadar veri kullandı (anlık, saatlik, günlük, haftalık, aylık).",
+        "Kullanım sekmesi: hangi uygulama ne kadar veri kullandı (anlık, saatlik, günlük, haftalık, aylık).",
         "Bir uygulamaya dokun: grafiğini ve bağlandığı adresleri gör.",
-        "Bağlantılar sekmesi: şu an açık bağlantılar ve son 24 saat. Bir adrese dokunup kopyalayabilir veya listeye ekleyebilirsin.",
+        "Bağlantı sekmesi: şu an açık bağlantılar ve son 24 saat. Bir adrese dokunup kopyalayabilir veya listeye ekleyebilirsin.",
         "İlk seferde \"Kullanım erişimi\" izni istenir.",
         "İstemezsen Ayarlar'dan Veri sayacı ve Uygulama izleme'yi kapat; uygulama daha da hafif çalışır.",
     )),

@@ -161,6 +161,11 @@ class NetMonitor:
             self._last_ips = now
             self._refresh_ips()
 
+    def flush_if_stale(self, secs: float):
+        if time.time() - self._last_flush >= secs:
+            self.tick()
+            self.flush()
+
     def live_flows(self, limit=300):
         now = time.time()
         out = []
