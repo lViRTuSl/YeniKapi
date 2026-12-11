@@ -63,10 +63,11 @@ def run() -> int:
             time.sleep(3)
             assert p.poll() is None, "kapandı: " + (p.stdout.read() or b"").decode(errors="replace")[-400:]
             last = None
-            for _ in range(3):  # ağdaki tek seferlik TLS hatalarına karşı
+            # CI ağında sahte paketler (TTL 5) bazı yakın sunuculara ulaşıp TLS'i bozabiliyor; birden çok hedef denenir
+            for url in ("https://github.com", "https://www.cloudflare.com", "https://www.google.com", "https://github.com"):
                 try:
-                    with urllib.request.urlopen("https://github.com", timeout=10) as r:
-                        return f"HTTP {r.status}"
+                    with urllib.request.urlopen(url, timeout=10) as r:
+                        return f"{url} HTTP {r.status}"
                 except Exception as e:
                     last = e
                     time.sleep(2)
