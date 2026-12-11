@@ -22,6 +22,7 @@ data class Settings(
     val dohUrl: String = "https://dns.google/dns-query",
     val blockQuic: Boolean = true,
     val ipv6Mode: Int = 0,
+    val carBypass: Boolean = true,  // Android Auto ve benzeri yansıtma uygulamaları tünel dışı + bağlanabilir
     val bypassLan: Boolean = true,  // yerel ağ (192.168.x, 10.x vb.) tünel dışı          // 0 otomatik, 1 açık, 2 kapalı
     val usageStats: Boolean = true, // veri sayacı (NetworkStats, çalışırken ek yük yok)
     val monitor: Boolean = true,    // uygulama/bağlantı izleme (paket başlığı okuma)
@@ -39,7 +40,7 @@ data class Settings(
     val fwActive get() = fwEnabled && (fwApps.values.any { it != 0 } || fwHosts.isNotEmpty())
     /** Bölünmüş tünelde kuralı olan uygulamalar da tünele alınır (engellenebilmeleri için). */
     val fwPkgs get() = if (fwEnabled) fwApps.filterValues { it != 0 }.keys + fwHosts.map { it.substringBefore('|') }.filter { it != "*" } else emptySet()
-    val tunKey get() = listOf(splitMode, apps, dns, dohUrl, blockQuic, ipv6Mode, monitor, bypassLan, fwActive, if (splitMode == SplitMode.ALL) null else fwPkgs)
+    val tunKey get() = listOf(splitMode, apps, dns, dohUrl, blockQuic, ipv6Mode, monitor, bypassLan, carBypass, fwActive, if (splitMode == SplitMode.ALL) null else fwPkgs)
 }
 
 object Prefs {
@@ -67,7 +68,7 @@ object Prefs {
             splitMode = runCatching { SplitMode.valueOf(str("splitMode", d.splitMode.name)) }.getOrDefault(d.splitMode),
             apps = sp.getStringSet("apps", d.apps)?.toSet() ?: d.apps,
             dns = str("dns", d.dns), dohUrl = str("dohUrl", d.dohUrl),
-            blockQuic = sp.getBoolean("blockQuic", d.blockQuic), bypassLan = sp.getBoolean("bypassLan", d.bypassLan), ipv6Mode = sp.getInt("ipv6Mode", d.ipv6Mode),
+            blockQuic = sp.getBoolean("blockQuic", d.blockQuic), bypassLan = sp.getBoolean("bypassLan", d.bypassLan), carBypass = sp.getBoolean("carBypass", d.carBypass), ipv6Mode = sp.getInt("ipv6Mode", d.ipv6Mode),
             usageStats = sp.getBoolean("usageStats", d.usageStats), monitor = sp.getBoolean("monitor", d.monitor),
             liveNotif = sp.getBoolean("liveNotif", d.liveNotif), autostart = sp.getBoolean("autostart", d.autostart),
             wantRunning = sp.getBoolean("wantRunning", d.wantRunning), theme = sp.getInt("theme", d.theme),
@@ -88,7 +89,7 @@ object Prefs {
             .putBoolean("useCustom", s.useCustom).putString("customArgs", s.customArgs)
             .putString("hostMode", s.hostMode.name).putString("hosts", s.hosts).putString("splitMode", s.splitMode.name)
             .putStringSet("apps", HashSet(s.apps)).putString("dns", s.dns).putString("dohUrl", s.dohUrl)
-            .putBoolean("blockQuic", s.blockQuic).putBoolean("bypassLan", s.bypassLan).putInt("ipv6Mode", s.ipv6Mode)
+            .putBoolean("blockQuic", s.blockQuic).putBoolean("bypassLan", s.bypassLan).putBoolean("carBypass", s.carBypass).putInt("ipv6Mode", s.ipv6Mode)
             .putBoolean("usageStats", s.usageStats).putBoolean("monitor", s.monitor).putBoolean("liveNotif", s.liveNotif)
             .putBoolean("autostart", s.autostart).putBoolean("wantRunning", s.wantRunning).putInt("theme", s.theme)
             .putBoolean("autoUpdate", s.autoUpdate).putBoolean("fwEnabled", s.fwEnabled)

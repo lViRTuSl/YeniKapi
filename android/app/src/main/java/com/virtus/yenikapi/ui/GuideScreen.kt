@@ -39,6 +39,11 @@ private val guide = listOf(
         "Ayarlar > \"QUIC'i engelle\" açık olsun.",
         "Tarayıcıyı tamamen kapatıp yeniden aç.",
     )),
+    GuideSection(Icons.Rounded.DirectionsCar, "Android Auto ve araç bağlantısı", listOf(
+        "Android Auto, HiCar, CarLife ve ekran yansıtma uygulamaları Kalkan açıkken de araca bağlanır.",
+        "Bağlantı kurulamıyorsa Ayarlar > \"Android Auto uyumluluğu\"nun açık olduğundan emin olun.",
+        "Bu uygulamalar internete Kalkan olmadan çıkar; Duvar'da kural verdiğiniz uygulamalar bundan etkilenmez.",
+    )),
     GuideSection(Icons.Rounded.Speed, "Hız testi", listOf(
         "Ana ekranda, büyük düğmenin altındaki kartta Speedtest ya da Fast.com'u seç ve \"Testi başlat\"a dokun.",
         "Yaklaşık 25 saniye sürer: gecikme, indirme ve yükleme ölçülür; sonuç aynı kartta görünür.",

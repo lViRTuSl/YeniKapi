@@ -1,5 +1,9 @@
 # Yenilikler
 
+## 0.5.3
+- Android: Kalkan açıkken Android Auto artık araca sorunsuz bağlanır. HiCar, CarLife ve ekran yansıtma uygulamaları da desteklenir.
+- Android: Bu uyumluluk Ayarlar > "Android Auto uyumluluğu" bölümünden açılıp kapatılabilir.
+
 ## 0.5.2
 - Güncellemeden sonraki ilk açılışta yenilikler kısa bir pencerede gösterilir; "Tamam" dedikten sonra bir daha karşınıza çıkmaz.
 - Windows: Tüm uyarı ve onay pencereleri, pencere başlıkları dahil, seçtiğiniz koyu ya da açık temayla uyumlu görünür.

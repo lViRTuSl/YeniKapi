@@ -129,13 +129,15 @@ class VpnEngineService : VpnService() {
                 Strategies.plainDns(s) != null -> b.addDnsServer(Strategies.plainDns(s)!!)
             }
             b.setMetered(false)
+            // Android Auto vb.: aracın (internetsiz) Wi‑Fi ağına doğrudan bağlanabilsinler; kuralı olanlar hariç tünel dışı
+            val car = if (s.carBypass) { b.allowBypass(); Projection.PKGS - s.fwPkgs } else emptySet()
             when (s.splitMode) {
                 SplitMode.ONLY -> {
-                    val ok = (s.apps + s.fwPkgs).count { runCatching { b.addAllowedApplication(it) }.isSuccess }
+                    val ok = (s.apps - car + s.fwPkgs).count { runCatching { b.addAllowedApplication(it) }.isSuccess }
                     if (ok == 0) error("Seçili uygulamalardan hiçbiri yüklü değil.")
                 }
-                SplitMode.EXCEPT -> { (s.apps - s.fwPkgs).forEach { runCatching { b.addDisallowedApplication(it) } }; b.addDisallowedApplication(packageName) }
-                SplitMode.ALL -> b.addDisallowedApplication(packageName)
+                SplitMode.EXCEPT -> { (s.apps - s.fwPkgs + car).forEach { runCatching { b.addDisallowedApplication(it) } }; b.addDisallowedApplication(packageName) }
+                SplitMode.ALL -> { car.forEach { runCatching { b.addDisallowedApplication(it) } }; b.addDisallowedApplication(packageName) }
             }
             b.setConfigureIntent(PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
             val t = b.establish() ?: error("VPN izni yok. Uygulamayı açıp yeniden başlat.")
