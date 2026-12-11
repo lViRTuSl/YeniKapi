@@ -147,7 +147,8 @@ def test_whatsnew_and_dark_dialogs(ctl):
     from PySide6.QtWidgets import QMessageBox
     c.store.update(seen_version="0.0.1")
     items = pending(c.store, _read_changelog(), False)
-    assert items and items[0][0] == VERSION
+    from yenikapi.ui.whatsnew import vkey
+    assert items and all(vkey(v) <= vkey(VERSION) for v, _ in items)   # yalnızca Android maddeli sürümler Windows'ta atlanır
     c.window.hide()
     c._whatsnew_checked = False
     c.window.show()
