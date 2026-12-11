@@ -33,6 +33,8 @@ class Controller(QObject):
     update_found = Signal(object)
     settings_sig = Signal(object)      # ayar değişiklikleri her iş parçacığından GUI'ye taşınır
     quit_sig = Signal()
+    tune_sig = Signal()
+    notify_sig = Signal(str, str)
 
     def __init__(self, app: QApplication, args):
         super().__init__()
@@ -78,6 +80,10 @@ class Controller(QObject):
         self.update_found.connect(self._on_update_found)
         self.settings_sig.connect(self._on_settings)
         self.quit_sig.connect(self._quit_now)
+        self.tune_sig.connect(lambda: self.window.pages["settings"].show_tune(self.tuner.info))
+        self.notify_sig.connect(lambda t, m: self.tray.showMessage(t, m, QSystemTrayIcon.Information, 8000))
+        from .autotune import Tuner
+        self.tuner = Tuner(self)
         self.store.listen(self.settings_sig.emit)
         self._n = 0
 
@@ -144,7 +150,8 @@ class Controller(QObject):
         if changed & {"usage_stats", "monitor"}:
             self._start_monitor()
             self.window.apply_visibility(s)
-        if changed & ENGINE_KEYS and self.engine.running and not self.scanning:
+        hot = changed <= {"gdpi_auto", "byedpi_auto"} and getattr(self.engine, "hot_desync", None) == st.desync_args(s)
+        if changed & ENGINE_KEYS and self.engine.running and not self.scanning and not hot:
             self._bg(self.engine.restart)
         self.window.pages["settings"].load()
         self.refresh_page()
@@ -332,6 +339,13 @@ class Controller(QObject):
         self._io = None
         self._n = 0
         self.refresh_page()
+
+    # Otomatik strateji kontrolü (arka plan iş parçacığından güvenle çağrılır)
+    def tune_changed(self):
+        self.tune_sig.emit()
+
+    def notify(self, title: str, text: str):
+        self.notify_sig.emit(title, text)
 
     def on_window_shown(self):
         """Pencere ilk kez görününce (tepside başlasa bile) yenilikler bir kez gösterilir."""

@@ -17,6 +17,12 @@ GUIDE = [
         "\"Strateji taraması\" > Hızlı tarama. Sana en uygun ayar bulunur ve kaydedilir.",
         "Discord'u veya açılmayan siteyi dene. Hepsi bu kadar.",
     ]),
+    ("🔄", "Otomatik strateji kontrolü", False, [
+        "Koruma açıkken saatte bir (isterseniz 30 dakikada bir) ve ağ değiştiğinde stratejiler arka planda denenir.",
+        "Çalışanlar arasında en hızlı ve sorunsuz olanı seçilir; açık bağlantılarınız kesilmez.",
+        "Mevcut strateji çalışmıyorsa hemen, yalnızca daha yavaşsa bilgisayarı kullanmadığınız bir anda geçilir.",
+        "Strateji seçimi \"Otomatik\" iken uygulanır. Sıklığı Ayarlar > DPI aşımı > \"Otomatik kontrol\" bölümünden değiştirebilir ya da kapatabilirsiniz.",
+    ]),
     ("⏱", "Hız testi", False, [
         "Kalkan sayfasında, büyük düğmenin altındaki kartta Speedtest ya da Fast.com'u seç ve \"Testi başlat\"a tıkla.",
         "Yaklaşık 25 saniye sürer: gecikme, indirme ve yükleme ölçülür; sonuç aynı kartta görünür.",

@@ -445,6 +445,10 @@ class SettingsPage(QWidget):
         self.scope.addItem("Yalnızca listedeki alan adları", "list")
         self.hostmode = ToggleRow("Yalnızca listedeki alan adlarına uygula (blacklist)")
         self.voice = ToggleRow("Discord sesli kanal desteği (UDP)")
+        self.tune = QComboBox()
+        for t, m in (("Saatte bir ve ağ değişince", 60), ("30 dakikada bir ve ağ değişince", 30), ("Kapalı", 0)):
+            self.tune.addItem(t, m)
+        self.tune_info = label("", "sub", True)
         self.hosts = QPlainTextEdit()
         self.hosts.setFixedHeight(130)
         save_hosts = QPushButton("Listeyi kaydet")
@@ -458,20 +462,20 @@ class SettingsPage(QWidget):
         row = FlowLayout()
         for b in (scan, ban, self.unban):
             row.addWidget(b)
-        for cb in (self.engine, self.preset, self.dns, self.scope):
+        for cb in (self.engine, self.preset, self.dns, self.scope, self.tune):
             cb.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
             cb.setMinimumContentsLength(10)
             cb.view().setTextElideMode(Qt.ElideNone)
         g = QGridLayout()
         g.setColumnStretch(1, 1)
         for i, (t, w) in enumerate((("Motor", self.engine), ("Strateji", self.preset), ("Özel", self.custom), ("DNS", self.dns),
-                                     ("ByeDPI kapsamı", self.scope))):
+                                     ("ByeDPI kapsamı", self.scope), ("Otomatik kontrol", self.tune))):
             lb = label(t, "sub")
             lb.setMinimumWidth(lb.sizeHint().width())   # etiket asla kırpılmaz
             g.addWidget(lb, i, 0)
             g.addWidget(w, i, 1)
         root.addWidget(label("DPI aşımı", "h2"))
-        root.addWidget(card(g, row, self.voice, self.hostmode, self.hosts, save_hosts))
+        root.addWidget(card(g, self.tune_info, row, self.voice, self.hostmode, self.hosts, save_hosts))
 
         # İstatistik
         self.usage = ToggleRow("Veri sayacı (uygulama başına kullanım)")
@@ -512,6 +516,7 @@ class SettingsPage(QWidget):
         self.dns.currentIndexChanged.connect(lambda _: self._set(dns=self.dns.currentData()))
         self.scope.currentIndexChanged.connect(lambda _: self._set(byedpi_scope=self.scope.currentData()))
         self.voice.toggled.connect(lambda v: self._set(voice_udp=v))
+        self.tune.currentIndexChanged.connect(lambda _: self._set(auto_tune_min=self.tune.currentData()))
         self.hostmode.toggled.connect(lambda v: self._set(host_mode="list" if v else "all"))
         self.usage.toggled.connect(lambda v: self._set(usage_stats=v))
         self.monitor.toggled.connect(lambda v: self._set(monitor=v))
@@ -520,6 +525,10 @@ class SettingsPage(QWidget):
         self.theme.currentIndexChanged.connect(lambda _: self._set(theme=self.theme.currentData()))
         self.auto_update.toggled.connect(lambda v: self._set(auto_update=v))
         self.load()
+
+    def show_tune(self, info: str):
+        on = self.ctl.store.s.auto_tune_min > 0
+        self.tune_info.setText("En hızlı ve sorunsuz strateji bağlantı kesilmeden seçilir (strateji \"Otomatik\" iken). " + (info if on else ""))
 
     def _set(self, **kw):
         if not self._loading:
@@ -551,6 +560,8 @@ class SettingsPage(QWidget):
         self.scope.setCurrentIndex(max(0, self.scope.findData(s.byedpi_scope)))
         self.scope.setEnabled(s.engine == "byedpi")
         self.voice.setChecked(s.voice_udp)
+        self.tune.setCurrentIndex(max(0, self.tune.findData(s.auto_tune_min)))
+        self.show_tune(getattr(getattr(self.ctl, "tuner", None), "info", ""))
         self.hostmode.setChecked(s.host_mode == "list")
         self.hostmode.setVisible(s.engine == "gdpi")
         if self.hosts.toPlainText().strip() != s.hosts.strip():

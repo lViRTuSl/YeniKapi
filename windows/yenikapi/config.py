@@ -39,6 +39,7 @@ class Settings:
     dns_backup: dict | None = None
     pause_backup: dict | None = None     # hız testi: güvenlik duvarı giden varsayılanları
     speed_provider: str = "speedtest"
+    auto_tune_min: int = 60              # otomatik strateji kontrolü (dk); 0 = kapalı
     seen_version: str = ""               # yenilikler bu sürüm için gösterildi
 
 

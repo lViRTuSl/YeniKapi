@@ -80,14 +80,19 @@ def _wait_port(port, proc, timeout=3.0) -> bool:
     return False
 
 
-def try_byedpi(s, desync: str, ip: str) -> tuple[bool, float, str]:
+def _med(fn, n):
+    xs = sorted(fn() for _ in range(n))
+    return xs[len(xs) // 2]
+
+
+def try_byedpi(s, desync: str, ip: str, n: int = 1) -> tuple[bool, float, str]:
     exe = bin_dir() / "ciadpi.exe"
     p = subprocess.Popen([str(exe)] + st.byedpi_args(s, st.BYEDPI_TEST_PORT, desync), cwd=str(exe.parent),
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=CREATE_NO_WINDOW if IS_WIN else 0)
     try:
         if not _wait_port(st.BYEDPI_TEST_PORT, p):
             return False, 0, "geçersiz argüman" if p.poll() is not None else "proxy açılmadı"
-        return True, via_socks(st.BYEDPI_TEST_PORT, ip=ip), "OK"
+        return True, _med(lambda: via_socks(st.BYEDPI_TEST_PORT, ip=ip), n), "OK"
     except Exception as e:
         return False, 0, type(e).__name__
     finally:
@@ -98,7 +103,7 @@ def try_byedpi(s, desync: str, ip: str) -> tuple[bool, float, str]:
             p.kill()
 
 
-def try_gdpi(s, desync: str, ip: str) -> tuple[bool, float, str]:
+def try_gdpi(s, desync: str, ip: str, n: int = 1) -> tuple[bool, float, str]:
     """Gerçek uygulamalarla aynı yol: GoodbyeDPI + DNS yönlendirmesi + sistem çözücüsü."""
     exe = bin_dir() / "goodbyedpi.exe"
     args = st.gdpi_args(s, desync=desync, doh_fallback=True)  # taramada kanıtlanmış Yandex 1253 yolu
@@ -114,7 +119,7 @@ def try_gdpi(s, desync: str, ip: str) -> tuple[bool, float, str]:
             sys_ip = socket.getaddrinfo(TARGET, 443, socket.AF_INET)[0][4][0]
         except OSError:
             return False, 0, "DNS çözülemedi"
-        return True, direct(ip=sys_ip), "OK"
+        return True, _med(lambda: direct(ip=sys_ip), n), "OK"
     except Exception as e:
         return False, 0, type(e).__name__
     finally:

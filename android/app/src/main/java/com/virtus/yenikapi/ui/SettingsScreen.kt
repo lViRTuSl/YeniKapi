@@ -68,6 +68,11 @@ fun SettingsScreen(vm: MainViewModel, nav: (String) -> Unit) {
             SettingRow(Icons.Rounded.Block, "QUIC'i engelle", "UDP 443 kesilir, uygulamalar DPI aşımının çalıştığı TCP'ye geçer", trailing = { Switch(s.blockQuic, { v -> Prefs.update { it.copy(blockQuic = v) } }) })
             SettingRow(Icons.Rounded.Router, "Yerel ağı hariç tut", "Modem, yazıcı, Chromecast gibi ev ağı cihazlarına doğrudan erişilir",
                 trailing = { Switch(s.bypassLan, { v -> Prefs.update { it.copy(bypassLan = v) } }) })
+            val tuneInfo by Engine.tuneInfo.collectAsStateWithLifecycle()
+            SettingRow(Icons.Rounded.Autorenew, "Otomatik strateji kontrolü",
+                (when (s.autoTuneMin) { 0 -> "Kapalı"; 30 -> "30 dakikada bir ve ağ değişince"; else -> "Saatte bir ve ağ değişince" }) +
+                    (if (s.autoTuneMin > 0 && tuneInfo.isNotBlank()) " • $tuneInfo" else ""),
+                { Prefs.update { it.copy(autoTuneMin = when (it.autoTuneMin) { 60 -> 30; 30 -> 0; else -> 60 }) } })
             SettingRow(Icons.Rounded.DirectionsCar, "Android Auto uyumluluğu", "Android Auto, HiCar, CarLife ve ekran yansıtma uygulamaları tünel dışında kalır ve araca bağlanabilir",
                 trailing = { Switch(s.carBypass, { v -> Prefs.update { it.copy(carBypass = v) } }) })
             SettingRow(Icons.Rounded.Public, "IPv6", listOf("Otomatik (ağda varsa tünelle)", "Her zaman tünelle", "Tünelleme")[s.ipv6Mode], { Prefs.update { it.copy(ipv6Mode = (it.ipv6Mode + 1) % 3) } })

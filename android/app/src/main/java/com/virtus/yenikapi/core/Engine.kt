@@ -30,6 +30,8 @@ object Engine {
     val appSession = MutableStateFlow<Map<Int, Speed>>(emptyMap())
     val flows = MutableStateFlow<List<LiveFlow>>(emptyList())
     @Volatile var scanning = false
+    /** Otomatik strateji kontrolünün son sonucu (Ayarlar'da gösterilir). */
+    val tuneInfo = MutableStateFlow("")
     /** Şu anki ağ: 1 Wi‑Fi/kablolu, 2 mobil, 0 bilinmiyor */
     val network = MutableStateFlow(0)
 

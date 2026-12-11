@@ -248,6 +248,43 @@ def run() -> int:
             d.stop()
             flush_system_cache()
 
+    def autotune_e2e():
+        """Gerçek motorla: sıcak değişim süreç dışında hiçbir şeyi bozmaz, ölçüm turu sonrası motor çalışır durumda kalır."""
+        import tempfile
+        from pathlib import Path
+        from types import SimpleNamespace
+        from . import autotune, probe
+        from .config import Store
+        from .engine import Engine
+        out = []
+        for eng_name in ("gdpi", "byedpi"):
+            stt = Store(Path(tempfile.mkdtemp()) / "s.json")
+            stt.update(engine=eng_name, dns="system", voice_udp=False, auto_tune_min=60)
+            e = Engine(stt)
+            e.start()
+            for _ in range(100):
+                if e.running:
+                    break
+                time.sleep(0.1)
+            try:
+                assert e.running, f"{eng_name} başlamadı: {e.error}"
+                cands = st.scan_candidates(eng_name, [])
+                assert e.hot_swap(cands[1]) and e.running and e.proc.poll() is None, "sıcak değişim"
+                ip = probe.resolve(probe.TARGET)
+                if eng_name == "gdpi":
+                    r = e.with_gdpi_paused(lambda: [probe.try_gdpi(stt.s, a, ip) for a in cands[:2]])
+                    assert len(r) == 2 and e.proc and e.proc.poll() is None, "ölçüm sonrası motor dönmedi"
+                ctl = SimpleNamespace(engine=e, store=stt, scanning=False, tune_changed=lambda: None, notify=lambda *a: None)
+                t = autotune.Tuner.__new__(autotune.Tuner)
+                t.ctl, t.info, t._lock, t._stop = ctl, "", __import__("threading").Lock(), __import__("threading").Event()
+                autotune.IDLE_S = 0          # CI'da kullanıcı yok: boş say
+                t.run_once(periodic=True)
+                assert e.running and e.proc.poll() is None, "tur sonrası motor çalışmıyor"
+                out.append(f"{eng_name}: {t.info or 'bilgi yok'}")
+            finally:
+                e.stop()
+        return "; ".join(out)
+
     def fw():
         """Güvenlik duvarı kuralı gerçekten engeller, kaldırılınca bağlantı geri gelir."""
         import socket
@@ -286,6 +323,7 @@ def run() -> int:
         check("gdpi_doh_e2e", gdpi_doh_e2e)
         check("voice_udp", voice)
         check("net_pause", net_pause)
+        check("autotune_e2e", autotune_e2e)
         check("firewall", fw)
     else:
         res["checks"]["admin_required"] = {"ok": False, "error": "yönetici değil; GoodbyeDPI ve ETW sınanmadı"}

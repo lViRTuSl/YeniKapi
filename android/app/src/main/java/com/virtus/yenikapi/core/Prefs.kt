@@ -22,6 +22,7 @@ data class Settings(
     val dohUrl: String = "https://dns.google/dns-query",
     val blockQuic: Boolean = true,
     val ipv6Mode: Int = 0,
+    val autoTuneMin: Int = 60,      // otomatik strateji kontrolü aralığı (dk); 0 = kapalı
     val carBypass: Boolean = true,  // Android Auto ve benzeri yansıtma uygulamaları tünel dışı + bağlanabilir
     val bypassLan: Boolean = true,  // yerel ağ (192.168.x, 10.x vb.) tünel dışı          // 0 otomatik, 1 açık, 2 kapalı
     val usageStats: Boolean = true, // veri sayacı (NetworkStats, çalışırken ek yük yok)
@@ -68,7 +69,7 @@ object Prefs {
             splitMode = runCatching { SplitMode.valueOf(str("splitMode", d.splitMode.name)) }.getOrDefault(d.splitMode),
             apps = sp.getStringSet("apps", d.apps)?.toSet() ?: d.apps,
             dns = str("dns", d.dns), dohUrl = str("dohUrl", d.dohUrl),
-            blockQuic = sp.getBoolean("blockQuic", d.blockQuic), bypassLan = sp.getBoolean("bypassLan", d.bypassLan), carBypass = sp.getBoolean("carBypass", d.carBypass), ipv6Mode = sp.getInt("ipv6Mode", d.ipv6Mode),
+            blockQuic = sp.getBoolean("blockQuic", d.blockQuic), bypassLan = sp.getBoolean("bypassLan", d.bypassLan), carBypass = sp.getBoolean("carBypass", d.carBypass), autoTuneMin = sp.getInt("autoTuneMin", d.autoTuneMin), ipv6Mode = sp.getInt("ipv6Mode", d.ipv6Mode),
             usageStats = sp.getBoolean("usageStats", d.usageStats), monitor = sp.getBoolean("monitor", d.monitor),
             liveNotif = sp.getBoolean("liveNotif", d.liveNotif), autostart = sp.getBoolean("autostart", d.autostart),
             wantRunning = sp.getBoolean("wantRunning", d.wantRunning), theme = sp.getInt("theme", d.theme),
@@ -89,7 +90,7 @@ object Prefs {
             .putBoolean("useCustom", s.useCustom).putString("customArgs", s.customArgs)
             .putString("hostMode", s.hostMode.name).putString("hosts", s.hosts).putString("splitMode", s.splitMode.name)
             .putStringSet("apps", HashSet(s.apps)).putString("dns", s.dns).putString("dohUrl", s.dohUrl)
-            .putBoolean("blockQuic", s.blockQuic).putBoolean("bypassLan", s.bypassLan).putBoolean("carBypass", s.carBypass).putInt("ipv6Mode", s.ipv6Mode)
+            .putBoolean("blockQuic", s.blockQuic).putBoolean("bypassLan", s.bypassLan).putBoolean("carBypass", s.carBypass).putInt("autoTuneMin", s.autoTuneMin).putInt("ipv6Mode", s.ipv6Mode)
             .putBoolean("usageStats", s.usageStats).putBoolean("monitor", s.monitor).putBoolean("liveNotif", s.liveNotif)
             .putBoolean("autostart", s.autostart).putBoolean("wantRunning", s.wantRunning).putInt("theme", s.theme)
             .putBoolean("autoUpdate", s.autoUpdate).putBoolean("fwEnabled", s.fwEnabled)

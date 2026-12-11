@@ -165,6 +165,7 @@ class VpnEngineService : VpnService() {
             Engine.status.value = EngineStatus.Running(System.currentTimeMillis(), Strategies.displayName(s))
             postNotification()
             updateNotifLoop()
+            startTuneLoop()
             scope.launch { runCatching { AppDb.get(this@VpnEngineService).dao().let { it.purge(System.currentTimeMillis() - 31L * 86_400_000); it.purgeHours(System.currentTimeMillis() / 3_600_000 - 24 * 35) } } }
         } catch (e: Throwable) {
             Log.e(TAG, "start", e)
@@ -207,6 +208,7 @@ class VpnEngineService : VpnService() {
 
     private suspend fun stopLocked() {
         notifJob?.cancel(); notifJob = null
+        tuneLoop?.cancel(); tuneLoop = null
         runCatching { TProxyService.TProxyStopService() }
         unwatchNetwork()
         if (relayOn) { relayActive = false; runCatching { Relay.nativeStop() }; relayOn = false }
@@ -217,6 +219,89 @@ class VpnEngineService : VpnService() {
         if (Engine.status.value !is EngineStatus.Error) Engine.status.value = EngineStatus.Idle
         Engine.appSession.value = emptyMap()
         Widgets.refresh(this)
+    }
+
+    // ---- Otomatik strateji kontrolü ----
+    private var tuneLoop: Job? = null
+    private val tuneLock = Mutex()
+
+    private fun startTuneLoop() {
+        tuneLoop?.cancel()
+        tuneLoop = scope.launch {
+            delay(60_000)
+            while (isActive) {
+                val m = Prefs.value.autoTuneMin
+                if (m > 0 && !getSystemService(PowerManager::class.java).isPowerSaveMode) tune(periodic = true)
+                delay((if (m > 0) m else 30) * 60_000L)
+            }
+        }
+    }
+
+    /**
+     * Canlı bağlantıya dokunmadan ölçer: mevcut strateji canlı proxy üzerinden, adaylar ayrı süreçteki test
+     * proxy'sinde. En hızlı ve sorunsuz aday belirgin biçimde daha iyiyse (ya da mevcut çalışmıyorsa) uygulanır;
+     * değişim yalnızca byedpi'yi yeniler (TUN açık kalır) ve mevcut çalışıyorsa trafik boşken yapılır.
+     */
+    private suspend fun tune(periodic: Boolean) {
+        val s0 = Prefs.value
+        if (s0.autoTuneMin == 0 || !Engine.isRunning || Engine.scanning || !tuneLock.tryLock()) return
+        try {
+            val live = withContext(Dispatchers.IO) { Tester.measure(Strategies.PORT, 2) }
+            val cur = Strategies.desyncArgs(s0)
+            val cands = (listOf(cur) + Strategies.scanCandidates.filter { it !in s0.banned }).distinct()
+            val res = rankInProbe(cands) ?: return
+            val curMs = res.firstOrNull { it.first == cur }?.second
+            val best = res.filter { it.second != null }.minByOrNull { it.second!! }
+            val t = java.text.SimpleDateFormat("HH:mm", java.util.Locale("tr")).format(java.util.Date())
+            if (best == null) { Engine.tuneInfo.value = "Son kontrol $t: çalışan strateji bulunamadı"; return }
+            val broken = live == null && curMs == null
+            val faster = curMs != null && best.second!! <= curMs * 3 / 4 && curMs - best.second!! >= 80
+            val managed = !s0.useCustom && s0.presetId == Strategies.AUTO
+            Engine.tuneInfo.value = "Son kontrol $t: " + (live ?: curMs)?.let { "$it ms" }.orEmpty().ifEmpty { "mevcut strateji yanıt vermedi" }
+            if (best.first == cur || (!broken && !faster)) return
+            if (!managed) {
+                if (broken) notifyInfo("Seçili strateji çalışmıyor", "Strateji \"Otomatik\" olursa çalışan en hızlı strateji kendiliğinden uygulanır.")
+                return
+            }
+            if (!broken && !waitIdle()) return
+            if (!Engine.isRunning || Prefs.value.autoArgs != s0.autoArgs || Prefs.value.presetId != Strategies.AUTO) return
+            Prefs.update { it.copy(autoArgs = best.first) }   // ayar akışı byedpi'yi sıcak değiştirir
+            Engine.tuneInfo.value = "Son kontrol $t: daha hızlı stratejiye geçildi (${curMs?.let { "$it → " }.orEmpty()}${best.second} ms)"
+            Log.i(TAG, "otomatik ayar: $cur -> ${best.first} ($curMs -> ${best.second} ms, broken=$broken, periodic=$periodic)")
+        } catch (e: CancellationException) { throw e
+        } catch (e: Throwable) { Log.w(TAG, "otomatik ayar", e)
+        } finally { tuneLock.unlock() }
+    }
+
+    private suspend fun rankInProbe(cands: List<String>): List<Pair<String, Long?>>? = withTimeoutOrNull(4 * 60_000L) {
+        suspendCancellableCoroutine { k ->
+            val rr = object : android.os.ResultReceiver(android.os.Handler(mainLooper)) {
+                override fun onReceiveResult(code: Int, b: android.os.Bundle?) {
+                    val c = b?.getStringArrayList(ProbeService.EXTRA_CANDS); val ms = b?.getLongArray(ProbeService.EXTRA_MS)
+                    if (k.isActive) k.resumeWith(Result.success(if (c == null || ms == null) null else c.zip(ms.map { if (it < 0) null else it })))
+                }
+            }
+            // ResultReceiver'ı süreçler arası güvenli taşımak için Parcel üzerinden sadeleştir
+            val p = android.os.Parcel.obtain(); rr.writeToParcel(p, 0); p.setDataPosition(0)
+            val plain = android.os.ResultReceiver.CREATOR.createFromParcel(p); p.recycle()
+            runCatching {
+                startService(Intent(this@VpnEngineService, ProbeService::class.java)
+                    .putExtra(ProbeService.EXTRA_RR, plain).putStringArrayListExtra(ProbeService.EXTRA_CANDS, ArrayList(cands)))
+            }.onFailure { if (k.isActive) k.resumeWith(Result.success(null)) }
+        }
+    }
+
+    /** Ekran kapalıysa ya da 10 sn boyunca toplam trafik çok azsa "boş" sayılır; en fazla 15 dk beklenir. */
+    private suspend fun waitIdle(): Boolean {
+        repeat(90) {
+            if (!screenOn) return true
+            val a = android.net.TrafficStats.getTotalRxBytes() + android.net.TrafficStats.getTotalTxBytes()
+            delay(10_000)
+            val b = android.net.TrafficStats.getTotalRxBytes() + android.net.TrafficStats.getTotalTxBytes()
+            if (b - a < 60_000) return true
+            if (!Engine.isRunning) return false
+        }
+        return false
     }
 
     // ---- Güvenlik duvarı ----
@@ -232,7 +317,11 @@ class VpnEngineService : VpnService() {
                     c.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR) -> 2
                     else -> 0
                 }
-                if (t != Engine.network.value) { Engine.network.value = t; applyFirewall(Prefs.value) }
+                if (t != Engine.network.value) {
+                    val changed = Engine.network.value != 0 || t != 0
+                    Engine.network.value = t; applyFirewall(Prefs.value)
+                    if (t != 0 && changed) scope.launch { delay(8_000); tune(periodic = false) }   // Wi‑Fi ↔ mobil geçişinden hemen sonra
+                }
             }
             override fun onLost(n: android.net.Network) { Engine.network.value = 0 }
         }

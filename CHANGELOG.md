@@ -1,5 +1,11 @@
 # Yenilikler
 
+## 0.6.0
+- Otomatik strateji kontrolü: Uygulama saatte bir ve ağ değiştiğinde stratejileri arka planda dener, çalışanlar arasından en hızlı ve sorunsuz olanı kendiliğinden uygular.
+- Wi‑Fi, mobil veri ya da başka bir ağa geçtiğinizde kontrol hemen yapılır.
+- Kontrol sırasında bağlantınız kesilmez ve yavaşlamaz; daha hızlı bir stratejiye geçiş cihazınızı kullanmadığınız bir anda yapılır.
+- Sıklık Ayarlar bölümünden 30 dakika ya da 1 saat olarak seçilebilir veya kapatılabilir.
+
 ## 0.5.3
 - Android: Kalkan açıkken Android Auto artık araca sorunsuz bağlanır. HiCar, CarLife ve ekran yansıtma uygulamaları da desteklenir.
 - Android: Bu uyumluluk Ayarlar > "Android Auto uyumluluğu" bölümünden açılıp kapatılabilir.

@@ -133,6 +133,7 @@ class Engine:
             p = data_dir() / "blacklist.txt"
             p.write_text("\n".join(st.host_list(s)) + "\n", encoding="utf-8")
             bl = str(p)
+        self._gdpi_opts = (bl, fallback)
         self._spawn(bin_dir() / "goodbyedpi.exe", st.gdpi_args(s, blacklist_path=bl, doh_fallback=fallback))
         self.active_engine = "gdpi"
         time.sleep(1.2)  # WinDivert sürücüsü yüklenirken hata verirse hemen çıkar
@@ -163,6 +164,73 @@ class Engine:
                 ip = st.dns_target(s.dns)[0] if s.dns != "doh" else "1.1.1.1"
                 self.store.update(dns_backup={"items": sysdns.apply(ip)})
         dnsproxy.flush_system_cache()
+
+    # ---- otomatik strateji kontrolü ----
+    def hot_swap(self, desync: str) -> bool:
+        """Yalnızca DPI sürecini yeni stratejiyle yeniler; DNS, proxy, PAC ve ses eşliği yerinde kalır.
+        GoodbyeDPI'de açık bağlantılar etkilenmez."""
+        with self._lock:
+            if self.state != RUNNING or not self.proc:
+                return False
+            s = self.store.s
+            old_args = list(self.active_args)
+            if self.active_engine == "gdpi":
+                bl, fb = getattr(self, "_gdpi_opts", (None, False))
+                args, exe = st.gdpi_args(s, desync=desync, blacklist_path=bl, doh_fallback=fb), "goodbyedpi.exe"
+            else:
+                args, exe = st.byedpi_args(s, desync=desync), "ciadpi.exe"
+            self._kill_proc()
+            try:
+                self._spawn(bin_dir() / exe, args)
+                self._wait_ready()
+                self.hot_desync = desync
+                return True
+            except Exception:
+                log.exception("sıcak değişim başarısız; eski stratejiye dönülüyor")
+                self._kill_proc()
+                self._spawn(bin_dir() / exe, old_args)
+                self._wait_ready()
+                return False
+
+    def with_gdpi_paused(self, fn):
+        """GoodbyeDPI adaylarını ölçmek için canlı süreci geçici durdurur; sonra aynı argümanlarla geri açar.
+        Kilit tutulduğu için bekçi bu arada müdahale etmez."""
+        with self._lock:
+            if self.state != RUNNING or self.active_engine != "gdpi":
+                return []
+            args = list(self.active_args)
+            self._kill_proc()
+            try:
+                return fn()
+            finally:
+                self._spawn(bin_dir() / "goodbyedpi.exe", args)
+                self._wait_ready()
+
+    def _kill_proc(self):
+        p, self.proc = self.proc, None
+        if p and p.poll() is None:
+            p.terminate()
+            try:
+                p.wait(5)
+            except subprocess.TimeoutExpired:
+                p.kill()
+        if getattr(self, "_out", None):
+            try:
+                self._out.close()
+            except OSError:
+                pass
+
+    def _wait_ready(self):
+        if self.active_engine == "gdpi":
+            time.sleep(1.2)
+            self._check_alive()
+        else:
+            for _ in range(60):
+                self._check_alive()
+                if _port_busy(st.BYEDPI_PORT):
+                    return
+                time.sleep(0.05)
+            raise RuntimeError("ByeDPI yanıt vermiyor.")
 
     def _start_voice(self):
         """Discord ses (UDP) eşlik süreci. Başlamazsa ana motor yine çalışır; yalnızca kaydedilir."""

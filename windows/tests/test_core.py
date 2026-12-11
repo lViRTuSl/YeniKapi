@@ -208,3 +208,14 @@ def test_whatsnew_since(tmp_path):
     from yenikapi.config import Store
     st = Store(tmp_path / "s.json")
     assert pending(st, md, fresh=True) == [] and st.s.seen_version   # yeni kurulum: gösterilmez, işaretlenir
+
+
+def test_autotune_decide():
+    from yenikapi.autotune import decide
+    r = [("A", 0.40), ("B", 0.20), ("C", None)]
+    assert decide("A", True, r, True)[0] == "idle"          # belirgin daha hızlı: boşta geç
+    assert decide("A", True, r, False)[0] == "none"         # elle seçilmiş strateji değiştirilmez
+    assert decide("A", True, [("A", 0.25), ("B", 0.20)], True)[0] == "none"   # fark küçük: dokunma
+    assert decide("C", False, r, True)[:2] == ("now", ("B", 0.20))            # bozuk: hemen en hızlıya
+    assert decide("C", False, r, False)[0] == "warn"
+    assert decide("A", False, [("A", None), ("B", None)], True)[0] == "none"  # hiçbiri çalışmıyor

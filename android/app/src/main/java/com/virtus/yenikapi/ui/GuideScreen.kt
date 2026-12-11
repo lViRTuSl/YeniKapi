@@ -39,6 +39,12 @@ private val guide = listOf(
         "Ayarlar > \"QUIC'i engelle\" açık olsun.",
         "Tarayıcıyı tamamen kapatıp yeniden aç.",
     )),
+    GuideSection(Icons.Rounded.Autorenew, "Otomatik strateji kontrolü", listOf(
+        "Kalkan açıkken saatte bir (isterseniz 30 dakikada bir) ve Wi‑Fi ile mobil veri arasında geçiş yaptığınızda stratejiler arka planda denenir.",
+        "Çalışanlar arasında en hızlı ve sorunsuz olanı seçilir; deneme sırasında bağlantınız kesilmez ve yavaşlamaz.",
+        "Mevcut strateji çalışmıyorsa hemen, yalnızca daha yavaşsa telefon boştayken geçilir.",
+        "Strateji seçimi \"Otomatik\" iken uygulanır. Ayarlar > \"Otomatik strateji kontrolü\" ile sıklığı değiştirebilir ya da kapatabilirsiniz.",
+    )),
     GuideSection(Icons.Rounded.DirectionsCar, "Android Auto ve araç bağlantısı", listOf(
         "Android Auto, HiCar, CarLife ve ekran yansıtma uygulamaları Kalkan açıkken de araca bağlanır.",
         "Bağlantı kurulamıyorsa Ayarlar > \"Android Auto uyumluluğu\"nun açık olduğundan emin olun.",

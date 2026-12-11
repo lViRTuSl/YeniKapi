@@ -11,6 +11,7 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         Prefs.init(this)
+        if (getProcessName().endsWith(":probe")) return   // ölçüm süreci: yalnızca ayarlar
         Engine.touch()
         Widgets.schedule(this)
         com.virtus.yenikapi.update.Updater.schedule(this)

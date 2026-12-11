@@ -49,6 +49,25 @@ object Tester {
         return null
     }
 
+    /** [port]'taki çalışan proxy üzerinden [n] istek; hepsi başarılıysa ortanca süre (ms), değilse null. */
+    fun measure(port: Int, n: Int = 3, host: String = "discord.com"): Long? {
+        val l = (0 until n).map {
+            val t0 = System.nanoTime()
+            runCatching { httpsViaSocks(host, port = port) }.getOrElse { return null }
+            (System.nanoTime() - t0) / 1_000_000
+        }.sorted()
+        return l[l.size / 2]
+    }
+
+    /** Arka plan ayarı (ayrı süreçte): her aday test portunda açılır ve ölçülür. Canlı bağlantıya dokunmaz. */
+    fun rank(s: Settings, cands: List<String>): List<Pair<String, Long?>> = cands.map { c ->
+        val args = Strategies.buildArgs(s.copy(hostMode = HostMode.ALL), Strategies.TEST_PORT, c)
+        val exit = java.util.concurrent.atomic.AtomicInteger(Int.MIN_VALUE)
+        val t = thread(name = "yk-rank", isDaemon = true) { exit.set(ByeDpi.run(args)) }
+        try { c to (if (waitPort(Strategies.TEST_PORT, 2000, exit)) measure(Strategies.TEST_PORT) else null) }
+        finally { ByeDpi.stop(); t.join(3000) }
+    }
+
     private fun waitPort(port: Int, timeout: Long, exit: java.util.concurrent.atomic.AtomicInteger): Boolean {
         val end = System.currentTimeMillis() + timeout
         while (System.currentTimeMillis() < end && exit.get() == Int.MIN_VALUE) {
@@ -65,10 +84,10 @@ object Tester {
         return a ?: InetAddress.getByName(host)
     }
 
-    private fun httpsViaSocks(host: String, path: String = "/app"): Int {
+    private fun httpsViaSocks(host: String, path: String = "/app", port: Int = Strategies.TEST_PORT): Int {
         val ip = resolve(host).address
         val s = Socket(); s.soTimeout = 6000
-        s.connect(InetSocketAddress("127.0.0.1", Strategies.TEST_PORT), 2000)
+        s.connect(InetSocketAddress("127.0.0.1", port), 2000)
         val o = s.getOutputStream(); val i = s.getInputStream()
         o.write(byteArrayOf(5, 1, 0)); readN(i, 2)
         o.write(byteArrayOf(5, 1, 0, 1) + ip + byteArrayOf(1, 0xBB.toByte()))
