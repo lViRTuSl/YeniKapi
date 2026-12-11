@@ -251,6 +251,11 @@ class Engine:
 def cleanup_system(store, pac=None):
     """Proxy ve DNS'i yedekten geri yükler. Başlangıçta da çağrılır (önceki çökmeden kalanlar için)."""
     s = store.s
+    try:
+        from . import netpause
+        netpause.restore_leftover(store)
+    except Exception:
+        log.exception("hız testi bekletmesi geri alınamadı")
     if s.proxy_backup is not None:
         try:
             sysproxy.write(_dec(s.proxy_backup))

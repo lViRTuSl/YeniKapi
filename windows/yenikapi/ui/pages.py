@@ -96,6 +96,10 @@ class HomePage(QWidget):
         self.status.setMaximumWidth(340)
         col.addSpacing(8)
         col.addWidget(self.status, 0, Qt.AlignHCenter)
+        from .speed_card import SpeedCard
+        self.speed = SpeedCard(ctl)
+        col.addSpacing(10)
+        col.addWidget(self.speed)
         col.addStretch()
         mid.addLayout(col, 1)
 

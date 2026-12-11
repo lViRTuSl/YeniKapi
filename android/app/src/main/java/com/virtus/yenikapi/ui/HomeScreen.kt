@@ -77,7 +77,9 @@ fun HomeScreen(vm: MainViewModel, onToggle: () -> Unit, openScan: () -> Unit, op
             }, color = if (status is EngineStatus.Error) Rose else MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp,
             textAlign = TextAlign.Center
         )
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(16.dp))
+        SpeedTestCard()
+        Spacer(Modifier.height(12.dp))
 
         UpdateCard(compact = true, after = 12)
         if (!battery) {

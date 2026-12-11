@@ -7,7 +7,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
-import com.virtus.yenikapi.core.Prefs
+import com.virtus.yenikapi.core.*
 import com.virtus.yenikapi.ui.YkTheme
 import org.junit.Rule
 import org.junit.Test
@@ -46,5 +46,15 @@ class LayoutTest(private val scale: Float) {
             rule.waitForIdle()
             rule.onRoot().captureRoboImage("build/screens/${tab}_$scale.png")
         }
+        // Hız testi kartı: ölçüm sırasında ve sonuç
+        rule.onAllNodesWithText("Kalkan")[0].performClick()
+        SpeedTest.setForTest(SpeedState.Running("İndirme", 734.6, 0.4f))
+        rule.waitForIdle()
+        rule.onRoot().captureRoboImage("build/screens/Hiz_calisiyor_$scale.png")
+        SpeedTest.setForTest(SpeedState.Done(SpeedResult(SpeedProvider.SPEEDTEST, 943.27, 512.8, 7, 2,
+            "Türk Telekom — İstanbul", "Superonline İletişim Hizmetleri", "88.230.123.45", 1_200_000_000, 640_000_000, true)))
+        rule.waitForIdle()
+        rule.onRoot().captureRoboImage("build/screens/Hiz_sonuc_$scale.png")
+        SpeedTest.setForTest(SpeedState.Idle)
     }
 }

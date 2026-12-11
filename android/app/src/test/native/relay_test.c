@@ -95,6 +95,21 @@ jintArray r=Java_com_virtus_yenikapi_core_Relay_nativeStart(env,0,t[0],7);
     n=mk4(p,6,"10.10.10.10","9.9.9.9",41000,443,(uint8_t*)"y",1,0x18); write(t3[1],p,n); usleep(50000);
     printf("fw kural kaldirilinca akis acilir: %s\n", read(hv,q,sizeof q)>0?"OK":"FAIL");
     Java_com_virtus_yenikapi_core_Relay_nativeStop(env,0); }
+  /* 10b) hiz testi duraklatmasi: TCP bekletilir, DNS gecer, kaldirilinca akar */
+  { int t4[2]; socketpair(AF_UNIX,SOCK_DGRAM,0,t4); Java_com_virtus_yenikapi_core_Relay_nativeStart(env,0,t4[0],2);
+    int hv=ia[0]; fcntl(hv,F_SETFL,O_NONBLOCK); fcntl(t4[1],F_SETFL,O_NONBLOCK);
+    Java_com_virtus_yenikapi_core_Relay_nativeSetPaused(env,0,1);
+    n=mk4(p,6,"10.10.10.10","1.1.1.1",42000,443,(uint8_t*)"x",1,0x18); write(t4[1],p,n); usleep(50000);
+    int a1=read(hv,q,sizeof q);
+    n=mk4(p,17,"10.10.10.10","8.8.8.8",42001,53,(uint8_t*)"\x12\x34\1\0\0\1\0\0\0\0\0\0",12,0); write(t4[1],p,n); usleep(50000);
+    int a2=read(hv,q,sizeof q);
+    n=mk4(p,6,"1.1.1.1","10.10.10.10",443,42000,(uint8_t*)"y",1,0x18); write(hv,p,n); usleep(50000);
+    int a3=read(t4[1],q,sizeof q);
+    Java_com_virtus_yenikapi_core_Relay_nativeSetPaused(env,0,0);
+    n=mk4(p,6,"10.10.10.10","1.1.1.1",42000,443,(uint8_t*)"x",1,0x18); write(t4[1],p,n); usleep(50000);
+    int a4=read(hv,q,sizeof q);
+    printf("pause: tcp bekledi=%s dns gecti=%s indirme bekledi=%s sonra akti=%s %s\n", a1<0?"evet":"HAYIR", a2>0?"evet":"HAYIR", a3<0?"evet":"HAYIR", a4>0?"evet":"HAYIR", (a1<0&&a2>0&&a3<0&&a4>0)?"OK":"FAIL");
+    Java_com_virtus_yenikapi_core_Relay_nativeStop(env,0); }
   /* 11) restart works */
   int t2[2]; socketpair(AF_UNIX,SOCK_DGRAM,0,t2); r=Java_com_virtus_yenikapi_core_Relay_nativeStart(env,0,t2[0],2); printf("restart (no track) %s\n", r?"OK":"FAIL");
   Java_com_virtus_yenikapi_core_Relay_nativeStop(env,0);

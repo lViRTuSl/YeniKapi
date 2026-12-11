@@ -37,6 +37,8 @@ class Settings:
     # Çökme sonrası geri yükleme
     proxy_backup: dict | None = None
     dns_backup: dict | None = None
+    pause_backup: dict | None = None     # hız testi: güvenlik duvarı giden varsayılanları
+    speed_provider: str = "speedtest"
 
 
 class Store:

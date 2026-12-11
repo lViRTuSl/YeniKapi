@@ -53,6 +53,8 @@ static rule_t rules[MAX_RULES];
 static int n_rules;
 static int32_t blocked_uids[MAX_BLOCK];
 static int n_blocked;
+/* Hız testi: geçici olarak tüm uygulamaların trafiği bekletilir (DNS hariç) */
+static volatile int paused;
 static JavaVM *jvm;
 static jclass relay_cls;
 static jmethodID uid_mid;
@@ -270,7 +272,9 @@ static void handle_up(uint8_t *buf, int n) {
         unsigned dport = u16(b + l4 + 2);
         if ((R.flags & F_QUIC) && dport == 443) return;
         if ((R.flags & F_DOH) && dport == 53) { buf[0] = 1; (void)send(R.side_c, buf, n + 1, MSG_DONTWAIT); return; }
+        if (paused && dport == 53) { wr(R.pair_c, b, n); return; }
     }
+    if (paused) return;
     if (l4 && (R.flags & (F_TRACK | F_FW)) && (proto == 6 || proto == 17) && track(b, n, 1, proto, l4, v6)) {
         if (proto == 6) send_rst(b, n, l4, v6);
         return; /* guvenlik duvari: engellendi */
@@ -280,6 +284,10 @@ static void handle_up(uint8_t *buf, int n) {
 
 static void handle_down(uint8_t *buf, int n) {
     uint8_t *b = buf + 1; int proto = 0, v6 = 0;
+    if (paused) {
+        int l4 = parse(b, n, &proto, &v6);
+        if (!(l4 && proto == 17 && u16(b + l4) == 53)) return;
+    }
     if (R.flags & (F_TRACK | F_FW)) {
         int l4 = parse(b, n, &proto, &v6);
         if (l4 && (proto == 6 || proto == 17)) {
@@ -322,6 +330,7 @@ static void closefd(int *fd) { if (*fd >= 0) { close(*fd); *fd = -1; } }
 /* Doner: [hevFd, javaSideFd] veya null */
 JNIEXPORT jintArray JNICALL
 Java_com_virtus_yenikapi_core_Relay_nativeStart(JNIEnv *env, jobject thiz, jint tun, jint flags) {
+    paused = 0;
     if (R.running) return NULL;
     if (!jvm) {
         (*env)->GetJavaVM(env, &jvm);
@@ -397,6 +406,9 @@ Java_com_virtus_yenikapi_core_Relay_nativeSnapshot(JNIEnv *env, jobject thiz, jo
     pthread_mutex_unlock(&R.lock);
     return cnt;
 }
+
+JNIEXPORT void JNICALL
+Java_com_virtus_yenikapi_core_Relay_nativeSetPaused(JNIEnv *env, jobject thiz, jboolean on) { paused = on ? 1 : 0; }
 
 /* Guvenlik duvari kurallarini gunceller; mevcut akislar bir sonraki pakette yeniden degerlendirilir. */
 JNIEXPORT void JNICALL

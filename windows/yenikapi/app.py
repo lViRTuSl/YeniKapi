@@ -347,6 +347,10 @@ class Controller(QObject):
 
     def _quit_now(self):
         try:
+            self.window.pages["home"].speed.stop_now()
+        except Exception:
+            log.exception("hız testi durdurulamadı")
+        try:
             self.engine._want = False
             self.engine._stop_locked()
         except Exception:

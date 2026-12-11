@@ -111,4 +111,13 @@ class RoutesTest {
         for (x in listOf("8.8.8.8", "162.159.128.233", "198.18.0.53", "172.32.0.1", "11.0.0.1", "1.1.1.1", "223.255.255.254")) assertTrue(x, covered(r, ip(x)))
         assertTrue("rota sayısı ${r.size}", r.size in 1..40)
     }
+
+    @Test fun speedTestHelpers() {
+        assertEquals("https://h.nflxvideo.net/speedtest/range/0-100?c=tr&n=1", SpeedTest.fastRange("https://h.nflxvideo.net/speedtest?c=tr&n=1", 100))
+        assertEquals("https://h/x/range/0-5", SpeedTest.fastRange("https://h/x", 5))
+        assertEquals("YXNkZmFzZGxmbnNkYWZoYXNkZmhrYWxm", SpeedTest.fastToken("a=1,b={https:!0,token:\"YXNkZmFzZGxmbnNkYWZoYXNkZmhrYWxm\",urlCount:5}"))
+        assertNull(SpeedTest.fastToken("nothing"))
+        assertEquals("1.2.3.4" to "Türk Telekom", SpeedTest.ooklaClient("<settings><client ip=\"1.2.3.4\" lat=\"41\" isp=\"Türk Telekom\" /></settings>"))
+        assertEquals(100.0, SpeedTest.mbps(12_500_000, 1000), 0.001)
+    }
 }

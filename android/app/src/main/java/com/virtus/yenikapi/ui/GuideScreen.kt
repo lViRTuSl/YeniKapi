@@ -39,6 +39,11 @@ private val guide = listOf(
         "Ayarlar > \"QUIC'i engelle\" açık olsun.",
         "Tarayıcıyı tamamen kapatıp yeniden aç.",
     )),
+    GuideSection(Icons.Rounded.Speed, "Hız testi", listOf(
+        "Ana ekranda, büyük düğmenin altındaki kartta Speedtest ya da Fast.com'u seç ve \"Testi başlat\"a dokun.",
+        "Yaklaşık 25 saniye sürer: gecikme, indirme ve yükleme ölçülür; sonuç aynı kartta görünür.",
+        "Kalkan açıksa test süresince diğer uygulamaların interneti bekletilir, test bitince kendiliğinden devam eder.",
+    )),
     GuideSection(Icons.Rounded.Apps, "Yalnızca bazı uygulamalar için kullanmak", listOf(
         "Ayarlar > Bölünmüş tünel.",
         "\"Yalnızca seçili\": sadece işaretlediğin uygulamalar (ör. Discord, tarayıcı) etkilenir.",

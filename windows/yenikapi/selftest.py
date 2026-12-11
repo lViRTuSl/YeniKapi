@@ -97,6 +97,69 @@ def run() -> int:
             w.kill()
             g.kill()
 
+    def speed(prov):
+        """Gerçek sunucularla kısa hız testi (bekletmesiz). Dış servis kaynaklı hata sınamayı düşürmez."""
+        from . import speedtest as spt
+        old = spt.PHASE_S
+        spt.PHASE_S = 4.0
+        try:
+            r = spt.SpeedTest(prov).run()
+            return f"↓{r.down_mbps:.0f} ↑{r.up_mbps:.0f} Mbps, {r.ping_ms} ms, {r.server}, {r.isp}"
+        except Exception as e:
+            return f"UYARI (dış servis): {type(e).__name__}: {e}"
+        finally:
+            spt.PHASE_S = old
+
+    def net_pause():
+        """Bekletme: başka süreç (curl) çıkamaz, YeniKapı çıkar; sonra her şey eski haline döner (çökme sonrası dahil)."""
+        import socket
+        from types import SimpleNamespace
+        from . import netpause
+        from . import speedtest as spt
+
+        class St:
+            def __init__(self):
+                self.s = SimpleNamespace(pause_backup=None)
+
+            def update(self, **kw):
+                for k, v in kw.items():
+                    setattr(self.s, k, v)
+        st_ = St()
+        ip = socket.getaddrinfo("github.com", 443, type=socket.SOCK_STREAM)[0][4][0]
+
+        def curl():
+            r = subprocess.run(["curl.exe", "-s", "-o", "NUL", "-w", "%{http_code}", "--max-time", "6", "--resolve", f"github.com:443:{ip}",
+                                "https://github.com"], capture_output=True, text=True, creationflags=CREATE_NO_WINDOW if IS_WIN else 0)
+            return r.stdout.strip() not in ("", "000")
+
+        def own():
+            c = spt._Conn("github.com", 443, ip, timeout=8)
+            try:
+                c.request("HEAD", "/")
+                return c.getresponse().status
+            finally:
+                c.close()
+        before = netpause._profiles()
+        assert curl(), "curl başlangıçta çalışmadı"
+        out = []
+        for crash in (False, True):
+            assert netpause.pause(st_), "bekletme başlatılamadı"
+            assert st_.s.pause_backup, "yedek yazılmadı"
+            blocked = not curl()
+            status = own()
+            if crash:
+                netpause.active = False          # çökme benzetimi: açılışta geri yükleme
+                netpause.restore_leftover(st_)
+            else:
+                netpause.resume(st_)
+            after = netpause._profiles()
+            assert blocked, "başka süreç bekletilmedi"
+            assert st_.s.pause_backup is None, "yedek temizlenmedi"
+            assert [(p["name"], p["out"]) for p in after] == [(p["name"], p["out"]) for p in before], f"geri yüklenmedi: {after}"
+            assert curl(), "bekletme sonrası curl çalışmadı"
+            out.append(f"{'çökme' if crash else 'normal'}: diğerleri engellendi, YeniKapı HTTP {status}")
+        return "; ".join(out)
+
     def etw_net():
         """ETW oturumu açılır, bu sürecin HTTPS trafiği doğru PID ve 443 portuyla görülür."""
         import os
@@ -210,10 +273,13 @@ def run() -> int:
         check("etw_network", etw_net)
         check("gdpi_doh_e2e", gdpi_doh_e2e)
         check("voice_udp", voice)
+        check("net_pause", net_pause)
         check("firewall", fw)
     else:
         res["checks"]["admin_required"] = {"ok": False, "error": "yönetici değil; GoodbyeDPI ve ETW sınanmadı"}
         ok_all = False
+    check("speedtest_ookla", lambda: speed("speedtest"))
+    check("speedtest_fast", lambda: speed("fast"))
     res["ok"] = ok_all
     out = json.dumps(res, ensure_ascii=False, indent=2)
     (data_dir() / "selftest.json").write_text(out, encoding="utf-8")

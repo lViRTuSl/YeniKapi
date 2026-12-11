@@ -157,3 +157,31 @@ def test_dns_proxy_with_fake_upstream():
         assert len(calls) == 1  # ikinci sorgu önbellekten
     finally:
         d.stop()
+
+
+def test_speedtest_helpers(monkeypatch):
+    from yenikapi import speedtest as spt
+    assert spt.fast_range("https://h/speedtest?c=tr", 100) == "https://h/speedtest/range/0-100?c=tr"
+    assert spt.fast_token('x={token:"AbCdEf",urlCount:5}') == "AbCdEf"
+    assert spt.fast_token("yok") is None
+    assert spt.ookla_servers([{"host": "sp.tt.net:8080", "sponsor": "TT", "name": "İstanbul"}, {"host": ""}]) == [("sp.tt.net", 8080, "TT — İstanbul")]
+    assert spt.ookla_client('<client ip="1.2.3.4" isp="Türk Telekom" lat="41"/>') == ("1.2.3.4", "Türk Telekom")
+    assert abs(spt.mbps(12_500_000, 1.0) - 100.0) < 1e-6
+    # ölçüm döngüsü: sahte işçi, ısınma sonrası ortalama
+    monkeypatch.setattr(spt, "PHASE_S", 1.0)
+    monkeypatch.setattr(spt, "WARMUP_S", 0.3)
+    import time
+    t = spt.SpeedTest("speedtest")
+    seen = []
+    t.on_progress = lambda *a: seen.append(a)
+
+    def worker(_tg, add, stop):
+        while not stop():
+            add(125_000)          # 10 ms'de 1 Mbit -> ~100 Mbps
+            time.sleep(0.01)
+    v, total = t._measure("İndirme", 0.1, [spt.Target("h", 443, "/", "/")], 1, worker)
+    assert 40 < v < 140 and total > 64 * 1024 and seen and seen[-1][0] == "İndirme"
+    t.cancel()
+    import pytest
+    with pytest.raises(spt.Cancelled):
+        t._measure("İndirme", 0.1, [spt.Target("h", 443, "/", "/")], 1, worker)

@@ -41,6 +41,8 @@ object Relay {
             java.net.InetSocketAddress(java.net.InetAddress.getByAddress(rip), rport)) ?: -2
     } catch (e: Exception) { -1 }
 
+    /** Hız testi sırasında VPN'deki tüm uygulamaların trafiğini bekletir (DNS hariç). */
+    external fun nativeSetPaused(on: Boolean)
     external fun nativeSetRules(blockedUids: IntArray, ruleUids: IntArray, targets: Array<String>)
     /** [hevFd, javaSideFd] */
     external fun nativeStart(tunFd: Int, flags: Int): IntArray?

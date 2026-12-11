@@ -1,5 +1,9 @@
 # Değişiklikler
 
+## 0.5.0
+- Hız testi (Android + Windows): ana ekranda büyük düğmenin altında küçük kart. Speedtest (Ookla sunucuları) veya Fast.com seçilir; gecikme, titreşim, indirme, yükleme, sunucu, internet sağlayıcısı, IP ve kullanılan veri aynı kartta gösterilir. Ayrı pencere açılmaz.
+- Test süresince diğer uygulamaların interneti geçici olarak bekletilir: Android'de Kalkan açıkken VPN'deki uygulamalar (DNS hariç), Windows'ta güvenlik duvarında giden trafik varsayılanı geçici olarak engellenir ve yalnızca YeniKapı'ya izin verilir. Ayarlar yedeklenir; test bitince, program kapanırken ya da çökme sonrası açılışta geri yüklenir.
+
 ## 0.4.4
 - Windows: Discord sesli kanal desteği. GoodbyeDPI/ByeDPI UDP'ye dokunmadığı için yanında yalnızca Discord/STUN ses paketlerini işleyen bir zapret (winws) eşlik süreci çalışır. Ayarlar > "Discord sesli kanal desteği (UDP)" ile kapatılabilir.
 - CI: Robolectric dosyaları önbellekli ve yeniden denemeli indiriliyor; ağ kaynaklı geçici hatalar yayını durdurmuyor.

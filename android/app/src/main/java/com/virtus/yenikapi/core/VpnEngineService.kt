@@ -148,7 +148,7 @@ class VpnEngineService : VpnService() {
             val hevFd: Int
             if (flags != 0) {
                 val fds = Relay.nativeStart(t.fd, flags) ?: error("Aktarım katmanı başlatılamadı.")
-                relayOn = true
+                relayOn = true; relayActive = true
                 hevFd = fds[0]
                 monitor = Monitor(this, ParcelFileDescriptor.adoptFd(fds[1]), dohChain?.let { Doh(it, true) }, s.monitor).also { it.start() }
                 watchNetwork()
@@ -207,7 +207,7 @@ class VpnEngineService : VpnService() {
         notifJob?.cancel(); notifJob = null
         runCatching { TProxyService.TProxyStopService() }
         unwatchNetwork()
-        if (relayOn) { runCatching { Relay.nativeStop() }; relayOn = false }
+        if (relayOn) { relayActive = false; runCatching { Relay.nativeStop() }; relayOn = false }
         monitor?.stop(); monitor = null
         runCatching { tun?.close() }; tun = null
         stopProxy()
@@ -312,6 +312,8 @@ class VpnEngineService : VpnService() {
     }
 
     companion object {
+        /** Aktarım katmanı (relay) çalışıyor mu — hız testi duraklatması buna bağlı. */
+        @Volatile var relayActive = false
         private const val TAG = "YeniKapi"
         const val MTU = 8500
         const val VADDR = "198.18.0.1"   // test ağı aralığı: LAN ile çakışmaz

@@ -81,3 +81,35 @@ def test_scan_dialog_opens(ctl):
     pump(app, 0.1)
     assert c._scan_dlg.isVisible()
     c._scan_dlg.close()
+
+
+def test_speed_card(ctl, monkeypatch):
+    c, app = ctl
+    from yenikapi import speedtest as spt
+    card = c.window.pages["home"].speed
+    assert card.isVisibleTo(c.window.pages["home"]) and card.start_btn.text() == "Testi başlat"
+    calls = []
+
+    def fake_run(self):
+        self.on_progress("İndirme", 512.3, 0.4)
+        calls.append(self.pause(True))
+        self.pause(False)
+        return spt.Result("fast", 943.2, 512.8, 7, 2, "Netflix — Istanbul, TR", "Superonline", "1.2.3.4", 10**9, 5 * 10**8, False)
+    monkeypatch.setattr(spt.SpeedTest, "run", fake_run)
+    card.prov["fast"].click()
+    pump(app)
+    assert c.store.s.speed_provider == "fast"
+    card.start_btn.click()
+    pump(app, 0.6)
+    assert card.test is None and card.res.isVisibleTo(card) and card.r_down.text() == "943.2"
+    assert "Superonline" in card.r_info.text() and calls == [False]   # Windows dışında bekletme yapılmaz
+    assert c.store.s.pause_backup is None
+
+    def bad_run(self):
+        raise RuntimeError("Fast.com sunucusu bulunamadı.")
+    monkeypatch.setattr(spt.SpeedTest, "run", bad_run)
+    card.start_btn.click()
+    pump(app, 0.4)
+    assert card.err.isVisibleTo(card) and "bulunamadı" in card.err.text()
+    card.close_btn.click()
+    assert card.hint.isVisibleTo(card)

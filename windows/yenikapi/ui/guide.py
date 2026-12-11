@@ -17,6 +17,11 @@ GUIDE = [
         "\"Strateji taraması\" > Hızlı tarama. Sana en uygun ayar bulunur ve kaydedilir.",
         "Discord'u veya açılmayan siteyi dene. Hepsi bu kadar.",
     ]),
+    ("⏱", "Hız testi", False, [
+        "Kalkan sayfasında, büyük düğmenin altındaki kartta Speedtest ya da Fast.com'u seç ve \"Testi başlat\"a tıkla.",
+        "Yaklaşık 25 saniye sürer: gecikme, indirme ve yükleme ölçülür; sonuç aynı kartta görünür.",
+        "Test süresince diğer uygulamaların interneti Windows Güvenlik Duvarı ile bekletilir; test bitince (program kapansa bile bir sonraki açılışta) eski haline döner.",
+    ]),
     ("⚙", "GoodbyeDPI mi, ByeDPI mi?", False, [
         "GoodbyeDPI (önerilen): tüm bilgisayarı kapsar; Discord uygulaması, oyunlar ve tarayıcılar dahil.",
         "ByeDPI: yalnızca tarayıcılar ve sistem proxy'sini kullanan uygulamalar. GoodbyeDPI antivirüs yüzünden çalışmazsa bunu dene.",
