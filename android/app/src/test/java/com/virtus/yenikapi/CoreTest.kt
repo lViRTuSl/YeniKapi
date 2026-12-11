@@ -120,4 +120,9 @@ class RoutesTest {
         assertEquals("1.2.3.4" to "Türk Telekom", SpeedTest.ooklaClient("<settings><client ip=\"1.2.3.4\" lat=\"41\" isp=\"Türk Telekom\" /></settings>"))
         assertEquals(100.0, SpeedTest.mbps(12_500_000, 1000), 0.001)
     }
+
+    @Test fun changelog() {
+        val l = com.virtus.yenikapi.ui.changelogLines("# Y\n\n## 1.0.1\n- B\n\n## 1.0.0\n- A\n")
+        assertEquals(listOf("Sürüm 1.0.1 — B", "Sürüm 1.0.0 — A"), l)
+    }
 }

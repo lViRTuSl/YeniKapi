@@ -185,3 +185,13 @@ def test_speedtest_helpers(monkeypatch):
     import pytest
     with pytest.raises(spt.Cancelled):
         t._measure("İndirme", 0.1, [spt.Target("h", 443, "/", "/")], 1, worker)
+
+
+def test_changelog_lines():
+    from yenikapi.ui.guide import _read_changelog, changelog_lines
+    md = "# Yenilikler\n\n## 1.0.1\n- B\n\n## 1.0.0\n- A\n- C\n"
+    assert changelog_lines(md) == ["Sürüm 1.0.1 — B", "Sürüm 1.0.0 — A", "Sürüm 1.0.0 — C"]
+    assert changelog_lines(md, 1) == ["Sürüm 1.0.1 — B"]
+    from pathlib import Path
+    ver = (Path(__file__).resolve().parents[2] / "VERSION").read_text().strip()
+    assert f"## {ver}" in _read_changelog(), "VERSION için CHANGELOG.md girdisi yok"

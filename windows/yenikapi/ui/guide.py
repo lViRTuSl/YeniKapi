@@ -102,6 +102,33 @@ class Section(QFrame):
         self.body.setVisible(not self.body.isVisible())
 
 
+def _read_changelog() -> str:
+    import sys
+    from pathlib import Path
+    base = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[3]))
+    for p in (base / "CHANGELOG.md", Path(__file__).resolve().parents[3] / "CHANGELOG.md"):
+        try:
+            return p.read_text(encoding="utf-8")
+        except OSError:
+            continue
+    return ""
+
+
+def changelog_lines(md: str, limit: int = 6) -> list[str]:
+    """CHANGELOG.md -> "Sürüm 0.5.0 — madde" satırları (en yeni önce, son 6 sürüm)."""
+    out, ver, n = [], None, 0
+    for line in md.splitlines():
+        t = line.strip()
+        if t.startswith("## "):
+            ver = t[3:].strip()
+            n += 1
+            if n > limit:
+                break
+        elif t.startswith("- ") and ver:
+            out.append(f"Sürüm {ver} — {t[2:].strip()}")
+    return out
+
+
 class GuidePage(QWidget):
     def __init__(self, ctl):
         super().__init__()
@@ -116,6 +143,9 @@ class GuidePage(QWidget):
         root.addWidget(label("Başlıklara tıklayarak açıp kapatabilirsin.", "sub"))
         for i, (ic, t, num, steps) in enumerate(GUIDE):
             root.addWidget(Section(ic, t, num, steps, open_=(i == 1)))
+        news = changelog_lines(_read_changelog())
+        if news:
+            root.addWidget(Section("✨", "Yenilikler", False, news, open_=False))
         root.addStretch()
         outer.addWidget(scroll(inner))
 

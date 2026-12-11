@@ -116,3 +116,14 @@ dependencies {
     testImplementation("androidx.test:core:1.6.1")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
+
+// Yenilikler: depo kökündeki CHANGELOG.md uygulamaya gömülür (Kılavuz > Yenilikler)
+val changelogDir = layout.buildDirectory.dir("generated/changelog")
+val copyChangelog by tasks.registering(Copy::class) {
+    from(rootProject.file("../CHANGELOG.md"))
+    into(changelogDir)
+}
+android.sourceSets["main"].assets.srcDir(changelogDir)
+tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") || it.name.startsWith("generate") && it.name.endsWith("LintModel") || it.name.startsWith("lintAnalyze") }
+    .configureEach { dependsOn(copyChangelog) }
+tasks.named("preBuild") { dependsOn(copyChangelog) }

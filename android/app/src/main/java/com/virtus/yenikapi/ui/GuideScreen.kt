@@ -87,8 +87,25 @@ private val guide = listOf(
     )),
 )
 
+/** CHANGELOG.md -> "Sürüm 0.5.0 — madde" satırları (en yeni önce, son 6 sürüm). */
+internal fun changelogLines(md: String): List<String> {
+    val out = mutableListOf<String>(); var ver: String? = null; var n = 0
+    for (line in md.lines()) {
+        val l = line.trim()
+        if (l.startsWith("## ")) { ver = l.removePrefix("## ").trim(); if (++n > 6) break }
+        else if (l.startsWith("- ") && ver != null) out += "Sürüm $ver — " + l.removePrefix("- ").trim()
+    }
+    return out
+}
+
 @Composable
 fun GuideScreen(back: () -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val sections = remember {
+        val notes = runCatching { ctx.assets.open("CHANGELOG.md").use { it.readBytes().decodeToString() } }.getOrDefault("")
+        val news = changelogLines(notes)
+        if (news.isEmpty()) guide else guide + GuideSection(Icons.Rounded.NewReleases, "Yenilikler", news)
+    }
     var open by rememberSaveable { mutableIntStateOf(1) }
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)) {
@@ -96,7 +113,7 @@ fun GuideScreen(back: () -> Unit) {
             Text("Kullanma kılavuzu", fontSize = 20.sp, fontWeight = FontWeight.Bold)
         }
         LazyColumn(contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            itemsIndexed(guide) { i, g ->
+            itemsIndexed(sections) { i, g ->
                 val expanded = open == i
                 val rot by animateFloatAsState(if (expanded) 180f else 0f, label = "r")
                 Surface({ open = if (expanded) -1 else i }, Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,

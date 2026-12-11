@@ -1,6 +1,7 @@
 # YeniKapı — geliştirme notları
 
 - Dil: Türkçe (arayüz, yorumlar, commit mesajları).
+- Her sürümde (sormadan): `CHANGELOG.md`'ye son kullanıcı için kısa, profesyonel, teknik ayrıntısız Türkçe girdi yaz (uygulamada Kılavuz > Yenilikler ve güncelleme notu olarak görünür); gerekiyorsa iki platformun kullanma kılavuzunu (`GuideScreen.kt`, `windows/yenikapi/ui/guide.py`) güncelle. Geliştirici ayrıntıları commit mesajına.
 - Sürüm tek kaynaktan: `VERSION`. Android versionCode = major*10000+minor*100+patch. Sürüm = `vX.Y.Z` etiketi + CHANGELOG girdisi.
 - Güncelleme manifesti: `releases/latest/download/latest.json` (scripts/make_latest.py). Alan adlarını değiştirme; eski sürümler bunu okuyor.
 - Android imza anahtarı asla depoya girmez (secrets). Anahtar değişirse kurulu uygulamalar güncellenemez.
