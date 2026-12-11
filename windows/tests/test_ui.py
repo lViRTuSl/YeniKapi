@@ -85,7 +85,9 @@ def test_scan_dialog_opens(ctl):
 
 def test_speed_card(ctl, monkeypatch):
     c, app = ctl
-    from yenikapi import speedtest as spt
+    from yenikapi import netpause, speedtest as spt
+    monkeypatch.setattr(netpause, "pause", lambda store: False)    # gerçek güvenlik duvarına dokunma (selftest sınar)
+    monkeypatch.setattr(netpause, "resume", lambda store: None)
     card = c.window.pages["home"].speed
     assert card.isVisibleTo(c.window.pages["home"]) and card.start_btn.text() == "Testi başlat"
     calls = []
@@ -100,9 +102,9 @@ def test_speed_card(ctl, monkeypatch):
     pump(app)
     assert c.store.s.speed_provider == "fast"
     card.start_btn.click()
-    pump(app, 0.6)
+    pump(app, 1.0)
     assert card.test is None and card.res.isVisibleTo(card) and card.r_down.text() == "943.2"
-    assert "Superonline" in card.r_info.text() and calls == [False]   # Windows dışında bekletme yapılmaz
+    assert "Superonline" in card.r_info.text() and calls == [False]
     assert c.store.s.pause_backup is None
 
     def bad_run(self):
