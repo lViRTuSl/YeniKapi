@@ -195,3 +195,16 @@ def test_changelog_lines():
     from pathlib import Path
     ver = (Path(__file__).resolve().parents[2] / "VERSION").read_text().strip()
     assert f"## {ver}" in _read_changelog(), "VERSION için CHANGELOG.md girdisi yok"
+
+
+def test_whatsnew_since(tmp_path):
+    from yenikapi.ui.whatsnew import since, pending
+    md = "# Y\n\n## 0.6.0\n- C\n\n## 0.5.10\n- B\n\n## 0.5.2\n- A\n"
+    assert [v for v, _ in since(md, "0.5.2", "0.6.0")] == ["0.6.0", "0.5.10"]
+    assert [v for v, _ in since(md, "", "0.6.0")] == ["0.6.0"]
+    assert [v for v, _ in since(md, "0.5.2", "0.5.10")] == ["0.5.10"]
+    p = since("## 1.0.0\n- Ortak\n- Android: A\n- Windows: pencere\n## 0.9.0\n- Android: yalnız A\n", "0.8.0", "1.0.0")
+    assert p == [("1.0.0", ["Ortak", "Pencere"])]
+    from yenikapi.config import Store
+    st = Store(tmp_path / "s.json")
+    assert pending(st, md, fresh=True) == [] and st.s.seen_version   # yeni kurulum: gösterilmez, işaretlenir

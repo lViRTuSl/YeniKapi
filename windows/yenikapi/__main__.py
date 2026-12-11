@@ -46,6 +46,8 @@ def main():
     QCoreApplication.setAttribute(Qt.AA_ShareOpenGLContexts)
     app = QApplication(sys.argv)
     app.setApplicationName("YeniKapı")
+    from .ui.theme import install_translator
+    install_translator(app)   # Evet/Hayır/Tamam gibi standart düğmeler Türkçe
     app.setQuitOnLastWindowClosed(False)
 
     # Tek örnek: ikinci açılış var olan pencereyi öne getirir

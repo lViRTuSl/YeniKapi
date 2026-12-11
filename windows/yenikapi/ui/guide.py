@@ -125,7 +125,10 @@ def changelog_lines(md: str, limit: int = 6) -> list[str]:
             if n > limit:
                 break
         elif t.startswith("- ") and ver:
-            out.append(f"Sürüm {ver} — {t[2:].strip()}")
+            from .whatsnew import for_platform
+            it = for_platform(t[2:].strip())
+            if it:
+                out.append(f"Sürüm {ver} — {it}")
     return out
 
 

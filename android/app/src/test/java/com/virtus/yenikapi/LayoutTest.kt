@@ -5,6 +5,8 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.assertCountEquals
+import org.junit.Assert.assertEquals
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.virtus.yenikapi.core.*
@@ -56,5 +58,21 @@ class LayoutTest(private val scale: Float) {
         rule.waitForIdle()
         rule.onRoot().captureRoboImage("build/screens/Hiz_sonuc_$scale.png")
         SpeedTest.setForTest(SpeedState.Idle)
+    }
+
+    @Test
+    fun whatsNewDialog() {
+        RuntimeEnvironment.setFontScale(scale)
+        val ctx = ApplicationProvider.getApplicationContext<Application>()
+        Prefs.init(ctx)
+        ctx.getSharedPreferences("yenikapi", android.content.Context.MODE_PRIVATE).edit().putString("seenVersion", "0.0.1").commit()
+        rule.setContent { YkTheme(1) { Root {} } }
+        rule.waitForIdle()
+        rule.onAllNodesWithText("Tamam")[0].assertExists()
+        rule.onRoot(useUnmergedTree = true).captureRoboImage("build/screens/Yenilikler_$scale.png")
+        rule.onAllNodesWithText("Tamam")[0].performClick()
+        rule.waitForIdle()
+        rule.onAllNodesWithText("Tamam").assertCountEquals(0)
+        assertEquals(BuildConfig.VERSION_NAME, ctx.getSharedPreferences("yenikapi", 0).getString("seenVersion", ""))
     }
 }

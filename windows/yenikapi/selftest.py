@@ -35,6 +35,16 @@ def run() -> int:
         assert not missing, f"eksik: {missing}"
         return str(bin_dir())
 
+    def bundle():
+        """Paketlenmiş veriler: yenilikler ve Türkçe Qt çevirisi."""
+        from PySide6.QtWidgets import QApplication
+        from .ui.guide import _read_changelog
+        from .ui.theme import install_translator
+        assert f"## {VERSION}" in _read_changelog(), "CHANGELOG.md paketlenmemiş"
+        app = QApplication.instance() or QApplication(["x"])
+        assert install_translator(app), "qtbase_tr.qm bulunamadı"
+        return "yenilikler + Türkçe çeviri"
+
     def structs():
         from . import etw
         bad = {k.__name__: ctypes.sizeof(k) for k, v in etw.EXPECTED_SIZES.items() if ctypes.sizeof(k) != v}
@@ -266,6 +276,7 @@ def run() -> int:
 
     check("files", files)
     check("structs", structs)
+    check("bundle", bundle)
     check("pac_proxy_roundtrip", proxy_roundtrip)
     check("byedpi_proxy", byedpi_proxy)
     check("dns_doh", dns_doh)

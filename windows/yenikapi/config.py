@@ -39,6 +39,7 @@ class Settings:
     dns_backup: dict | None = None
     pause_backup: dict | None = None     # hız testi: güvenlik duvarı giden varsayılanları
     speed_provider: str = "speedtest"
+    seen_version: str = ""               # yenilikler bu sürüm için gösterildi
 
 
 class Store:
@@ -46,6 +47,7 @@ class Store:
         self.path = path or (data_dir() / "settings.json")
         self._lock = threading.RLock()
         self._listeners = []
+        self.fresh = not self.path.exists()   # ilk kurulum (yenilikler gösterilmez)
         self.s = self._load()
 
     def _load(self) -> Settings:

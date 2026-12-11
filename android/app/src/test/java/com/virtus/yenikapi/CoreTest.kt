@@ -125,4 +125,14 @@ class RoutesTest {
         val l = com.virtus.yenikapi.ui.changelogLines("# Y\n\n## 1.0.1\n- B\n\n## 1.0.0\n- A\n")
         assertEquals(listOf("Sürüm 1.0.1 — B", "Sürüm 1.0.0 — A"), l)
     }
+
+    @Test fun whatsNewSince() {
+        val md = "# Y\n\n## 0.6.0\n- C\n\n## 0.5.10\n- B\n\n## 0.5.2\n- A\n"
+        assertEquals(listOf("0.6.0", "0.5.10"), WhatsNew.since(md, "0.5.2", "0.6.0").map { it.first })
+        assertEquals(listOf("0.6.0"), WhatsNew.since(md, "", "0.6.0").map { it.first })
+        assertEquals(listOf("0.5.10"), WhatsNew.since(md, "0.5.2", "0.5.10").map { it.first })
+        assertTrue(WhatsNew.cmp("0.5.10", "0.5.9") > 0)
+        val p = WhatsNew.since("## 1.0.0\n- Ortak\n- Windows: W\n- Android: telefon\n## 0.9.0\n- Windows: yalnız W\n", "0.8.0", "1.0.0")
+        assertEquals(listOf("1.0.0" to listOf("Ortak", "Telefon")), p)
+    }
 }

@@ -1,5 +1,10 @@
 # Yenilikler
 
+## 0.5.2
+- Güncellemeden sonraki ilk açılışta yenilikler kısa bir pencerede gösterilir; "Tamam" dedikten sonra bir daha karşınıza çıkmaz.
+- Windows: Tüm uyarı ve onay pencereleri, pencere başlıkları dahil, seçtiğiniz koyu ya da açık temayla uyumlu görünür.
+- Windows: Onay pencerelerindeki düğmeler artık Türkçe.
+
 ## 0.5.1
 - Yenilikler artık uygulamanın içinde: Kılavuz sayfasında her sürümde nelerin değiştiğini görebilirsiniz.
 - Windows: Sayfayı fare tekerleğiyle kaydırırken üzerinden geçilen menülerin ayarları artık yanlışlıkla değişmez; bir ayarı değiştirmek için üzerine tıklamanız yeterli.

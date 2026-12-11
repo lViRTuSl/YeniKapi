@@ -88,6 +88,7 @@ internal fun Root(toggle: () -> Unit) {
     }
     val entry by nav.currentBackStackEntryAsState()
     val cur = entry?.destination?.route
+    WhatsNewDialog()
     Scaffold(bottomBar = {
         if (tabs.any { it.route == cur }) NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
             tabs.forEach { t ->

@@ -17,7 +17,8 @@ def qss(name: str, base: float = 9.0) -> str:
         return f"{b * k:.1f}pt"
     return f"""
 * {{ font-family: 'Segoe UI Variable Text', 'Segoe UI', sans-serif; font-size: {pt(1)}; color: {p['text']}; }}
-QMainWindow, QWidget#root {{ background: {p['bg']}; }}
+QMainWindow, QWidget#root, QDialog, QMessageBox {{ background: {p['bg']}; }}
+QMessageBox QLabel {{ color: {p['text']}; }}
 QWidget#side {{ background: {p['side']}; border-right: 1px solid {p['line']}; }}
 QPushButton#nav {{ text-align: left; padding: 10px 14px; border: none; border-radius: 10px; background: transparent; color: {p['sub']}; font-size: {pt(1.05)}; }}
 QPushButton#nav:hover {{ background: {p['card2']}; }}
@@ -57,3 +58,36 @@ QMenu {{ background: {p['card']}; border: 1px solid {p['line']}; padding: 4px; }
 QMenu::item {{ padding: 6px 18px; border-radius: 6px; }}
 QMenu::item:selected {{ background: {p['card2']}; }}
 """
+
+
+def apply_theme(app, name: str, base: float):
+    """Stil + palet + pencere başlık çubuğu (Windows) seçili temaya uyar; tüm diyaloglar dahil."""
+    from PySide6.QtCore import Qt
+    from PySide6.QtGui import QColor, QPalette
+    p = PALETTES.get(name, PALETTES["dark"])
+    pal = QPalette()
+    for role, key in ((QPalette.Window, "bg"), (QPalette.Base, "card2"), (QPalette.AlternateBase, "card"), (QPalette.Button, "card2"),
+                      (QPalette.ToolTipBase, "card"), (QPalette.WindowText, "text"), (QPalette.Text, "text"), (QPalette.ButtonText, "text"),
+                      (QPalette.ToolTipText, "text"), (QPalette.PlaceholderText, "sub")):
+        pal.setColor(role, QColor(p[key]))
+    pal.setColor(QPalette.Highlight, QColor(TEAL))
+    pal.setColor(QPalette.HighlightedText, QColor("#042F2E"))
+    app.setPalette(pal)
+    try:  # Qt 6.8+: başlık çubukları ve yerel öğeler de aynı temada
+        app.styleHints().setColorScheme(Qt.ColorScheme.Light if name == "light" else Qt.ColorScheme.Dark)
+    except Exception:
+        pass
+    app.setStyleSheet(qss(name, base))
+
+
+def install_translator(app):
+    import sys
+    from pathlib import Path
+    from PySide6.QtCore import QLibraryInfo, QTranslator
+    tr = QTranslator(app)
+    for d in (Path(getattr(sys, "_MEIPASS", "")) / "tr", Path(QLibraryInfo.path(QLibraryInfo.TranslationsPath))):
+        if tr.load(str(d / "qtbase_tr.qm")):
+            app.installTranslator(tr)
+            app._tr = tr
+            return True
+    return False

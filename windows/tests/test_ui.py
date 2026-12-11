@@ -136,3 +136,31 @@ def test_wheel_does_not_change_combos(ctl):
         pump(app, 0.05)
     assert (sp.engine.currentIndex(), sp.dns.currentIndex(), sp.theme.currentIndex(), c.store.s.engine, c.store.s.dns) == before
     assert sp.engine.focusPolicy() == Qt.StrongFocus
+
+
+def test_whatsnew_and_dark_dialogs(ctl):
+    c, app = ctl
+    from yenikapi import VERSION
+    from yenikapi.ui.guide import _read_changelog
+    from yenikapi.ui.whatsnew import pending
+    from PySide6.QtGui import QPalette
+    from PySide6.QtWidgets import QMessageBox
+    c.store.update(seen_version="0.0.1")
+    items = pending(c.store, _read_changelog(), False)
+    assert items and items[0][0] == VERSION
+    c.window.hide()
+    c._whatsnew_checked = False
+    c.window.show()
+    pump(app, 0.8)
+    dlg = getattr(c, "whatsnew", None)
+    assert dlg is not None and dlg.isVisible()
+    dlg.findChildren(__import__("PySide6.QtWidgets", fromlist=["QPushButton"]).QPushButton)[-1].click()
+    pump(app, 0.2)
+    assert c.store.s.seen_version == VERSION and not dlg.isVisible()
+    assert pending(c.store, _read_changelog(), False) == []
+    # Diyaloglar seçili temada: koyu arka plan, açık temada açık
+    mb = QMessageBox(c.window)
+    assert mb.palette().color(QPalette.Window).name() == "#0b1220"
+    c.store.update(theme="light")
+    pump(app, 0.2)
+    assert QMessageBox(c.window).palette().color(QPalette.Window).name() == "#f6f7fb"

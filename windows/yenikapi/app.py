@@ -17,7 +17,7 @@ from .config import Store
 from .ui import nowheel
 from .engine import ERROR, IDLE, RUNNING, Engine, cleanup_system
 from .stats import Stats
-from .ui.theme import qss
+from .ui.theme import apply_theme, qss
 from .ui.widgets import app_icon, fmt_speed
 from .ui.window import MainWindow, ScanDialog
 from .winutil import conflicts, is_admin, stop_conflicts
@@ -53,7 +53,7 @@ class Controller(QObject):
         self._busy = False
 
         self._base_pt = app.font().pointSizeF()
-        app.setStyleSheet(qss(self.store.s.theme, self._base_pt))
+        apply_theme(app, self.store.s.theme, self._base_pt)
         self._nowheel = nowheel.install(app)
         from .ui.firewall_page import Firewall
         self.firewall = Firewall(self)
@@ -140,7 +140,7 @@ class Controller(QObject):
     def _on_settings(self, changed: set):
         s = self.store.s
         if "theme" in changed:
-            self.app.setStyleSheet(qss(s.theme, self._base_pt))
+            apply_theme(self.app, s.theme, self._base_pt)
         if changed & {"usage_stats", "monitor"}:
             self._start_monitor()
             self.window.apply_visibility(s)
@@ -332,6 +332,24 @@ class Controller(QObject):
         self._io = None
         self._n = 0
         self.refresh_page()
+
+    def on_window_shown(self):
+        """Pencere ilk kez görününce (tepside başlasa bile) yenilikler bir kez gösterilir."""
+        if getattr(self, "_whatsnew_checked", False):
+            return
+        self._whatsnew_checked = True
+        from .ui.guide import _read_changelog
+        from .ui.whatsnew import WhatsNewDialog, pending
+        try:
+            items = pending(self.store, _read_changelog(), self.store.fresh)
+        except Exception:
+            log.exception("yenilikler")
+            return
+        if items:
+            def show():
+                self.whatsnew = WhatsNewDialog(self.window, items, lambda: self.store.update(seen_version=VERSION))
+                self.whatsnew.open()
+            QTimer.singleShot(350, show)
 
     def on_hidden(self):
         if not getattr(self, "_hint_shown", False):

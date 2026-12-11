@@ -93,7 +93,7 @@ internal fun changelogLines(md: String): List<String> {
     for (line in md.lines()) {
         val l = line.trim()
         if (l.startsWith("## ")) { ver = l.removePrefix("## ").trim(); if (++n > 6) break }
-        else if (l.startsWith("- ") && ver != null) out += "Sürüm $ver — " + l.removePrefix("- ").trim()
+        else if (l.startsWith("- ") && ver != null) com.virtus.yenikapi.core.WhatsNew.forPlatform(l.removePrefix("- ").trim())?.let { out += "Sürüm $ver — $it" }
     }
     return out
 }

@@ -81,6 +81,10 @@ class MainWindow(QMainWindow):
         if not self.buttons[self.current].isVisible():
             self.go("home")
 
+    def showEvent(self, e):
+        super().showEvent(e)
+        self.ctl.on_window_shown()
+
     def closeEvent(self, e):
         # Pencereyi kapatmak uygulamayı kapatmaz; tepsiye küçülür
         e.ignore()
