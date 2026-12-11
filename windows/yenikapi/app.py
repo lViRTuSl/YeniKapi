@@ -14,6 +14,7 @@ from PySide6.QtWidgets import QApplication, QMenu, QMessageBox, QSystemTrayIcon
 from . import VERSION, autostart, updater
 from . import strategies as st
 from .config import Store
+from .ui import nowheel
 from .engine import ERROR, IDLE, RUNNING, Engine, cleanup_system
 from .stats import Stats
 from .ui.theme import qss
@@ -53,9 +54,11 @@ class Controller(QObject):
 
         self._base_pt = app.font().pointSizeF()
         app.setStyleSheet(qss(self.store.s.theme, self._base_pt))
+        self._nowheel = nowheel.install(app)
         from .ui.firewall_page import Firewall
         self.firewall = Firewall(self)
         self.window = MainWindow(self)
+        nowheel.guard_focus(self.window)
         self.window.apply_visibility(self.store.s)
         self.tray = QSystemTrayIcon(app_icon(64, on=False), self)
         self.tray.setToolTip("YeniKapı — kapalı")

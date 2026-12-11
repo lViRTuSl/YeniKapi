@@ -2,6 +2,7 @@
 
 ## 0.5.1
 - Yenilikler artık uygulamanın içinde: Kılavuz sayfasında her sürümde nelerin değiştiğini görebilirsiniz.
+- Windows: Sayfayı fare tekerleğiyle kaydırırken üzerinden geçilen menülerin ayarları artık yanlışlıkla değişmez; bir ayarı değiştirmek için üzerine tıklamanız yeterli.
 
 ## 0.5.0
 - Hız testi: Ana ekrandaki büyük düğmenin hemen altından Speedtest veya Fast.com ile internet hızınızı ölçebilirsiniz.

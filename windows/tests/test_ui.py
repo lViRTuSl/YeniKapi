@@ -115,3 +115,24 @@ def test_speed_card(ctl, monkeypatch):
     assert card.err.isVisibleTo(card) and "bulunamadı" in card.err.text()
     card.close_btn.click()
     assert card.hint.isVisibleTo(card)
+
+
+def test_wheel_does_not_change_combos(ctl):
+    c, app = ctl
+    from PySide6.QtCore import QPoint, QPointF, Qt
+    from PySide6.QtGui import QWheelEvent
+    from PySide6.QtWidgets import QApplication
+    c.window.go("settings")
+    c.window.resize(700, 400)
+    c.window.show()
+    pump(app)
+    sp = c.window.pages["settings"]
+    before = (sp.engine.currentIndex(), sp.dns.currentIndex(), sp.theme.currentIndex(), c.store.s.engine, c.store.s.dns)
+    for cb in (sp.engine, sp.dns, sp.theme, sp.preset):
+        for d in (-120, 120, -120):
+            ev = QWheelEvent(QPointF(5, 5), QPointF(cb.mapToGlobal(QPoint(5, 5))), QPoint(0, 0), QPoint(0, d),
+                             Qt.NoButton, Qt.NoModifier, Qt.NoScrollPhase, False)
+            QApplication.sendEvent(cb, ev)
+        pump(app, 0.05)
+    assert (sp.engine.currentIndex(), sp.dns.currentIndex(), sp.theme.currentIndex(), c.store.s.engine, c.store.s.dns) == before
+    assert sp.engine.focusPolicy() == Qt.StrongFocus
